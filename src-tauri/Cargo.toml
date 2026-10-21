@@ -23,10 +23,11 @@ rusqlite = { version = "0.31", features = ["bundled"] }
 arboard = "3"
 window-vibrancy = "0.6"
 base64 = "0.22"
-# Only used to decode stored images back to RGBA for clipboard copy-out; display
-# uses data: URLs the webview decodes itself, so this needs just the common
-# formats. (gif's required dep version is absent from the registry, so it's out.)
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+# Only used to decode stored images back to RGBA for clipboard copy-out, and to
+# turn a pasted TIFF into a PNG the webview can show; display uses data: URLs
+# the webview decodes itself, so this needs just the common formats. (gif's
+# required dep version is absent from the registry, so it's out.)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff"] }
 enigo = "0.2"
 
 # rdev drives the raw keyboard listener (double-shift capture) everywhere except
@@ -34,12 +35,16 @@ enigo = "0.2"
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 rdev = "0.5"
 
-# macOS runs its own listen-only CGEventTap instead (see src/mac_tap.rs). Both
-# crates are already in the tree via tauri/window-vibrancy, so this adds no build.
+# macOS runs its own listen-only CGEventTap instead (see src/mac_tap.rs) and
+# watches the pasteboard directly (see src/clipwatch.rs). Both crates are
+# already in the tree via tauri/window-vibrancy/arboard, so they add no build.
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.25"
 core-foundation = "0.10"
 libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSData"] }
 
 [profile.release]
 panic = "abort"

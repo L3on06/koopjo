@@ -45,11 +45,10 @@ function playUrl(url: string | null, volume: number) {
   });
 }
 
-/** Play the configured sound for an event. No-op until prefs are loaded. */
-export function play(event: "capture" | "newNote"): void {
+/** Play the sound for a new clipboard entry. No-op until prefs are loaded. */
+export function play(): void {
   if (!prefs) return;
-  const pref = event === "capture" ? prefs.capture : prefs.newNote;
-  playUrl(resolveUrl(pref), prefs.volume ?? 0.6);
+  playUrl(resolveUrl(prefs.capture), prefs.volume ?? 0.6);
 }
 
 /** Preview an explicit URL from the Settings sheet. */

@@ -27,27 +27,27 @@ Tauri 2: Rust core + React 18/TS/Vite webview. No router, no state library, no C
 framework. Runtime deps are only `react`, `react-dom`, `@tauri-apps/api`,
 `@tauri-apps/plugin-dialog`.
 
+**Cooper is a clipboard history.** It watches the system clipboard passively and
+records everything the user copies. The panel is that history: search it, click an
+entry to put it back on the clipboard. There are no notes, sections, or branches.
+
 ### The data flow, which everything else follows from
 
 **SQLite is the single source of truth and there is no optimistic UI.** Every mutation is
 a fire-and-forget `invoke` → Rust writes the DB → Rust emits `"refresh"` → `useAppState`
-(`src/store.ts:101`) re-fetches the *entire* `AppState` and the whole tree re-renders.
-There is no client-side item cache. Don't add local mirrors of item state; add a command
-and let `refresh` carry it.
+re-fetches the *entire* `AppState` and the whole tree re-renders. There is no client-side
+item cache. Don't add local mirrors of item state; add a command and let `refresh` carry it.
 
 - `src/store.ts` — the whole Rust bridge and the only state hook. A flat `api` object of
-  `invoke` wrappers (one per `#[tauri::command]`), plus `imageDataCached`, `applyTheme`,
-  `openLabeledWindow`.
-- Rust events consumed by the UI: `refresh`, `panel-shown`, `captured`, `note-added`.
+  `invoke` wrappers (one per `#[tauri::command]`), plus `imageDataCached`, `applyTheme`.
+- Rust events consumed by the UI: `refresh`, `panel-shown`, `clip-added`.
 
 ### Window routing
 
-`src/App.tsx` (16 lines) routes on the **native window label**, not a URL — `draw` →
-`DrawWindow`, `editor-<id>` → `Editor`, else `Panel`. Secondary windows are created from
-JS (`openLabeledWindow`) with `url: "/"`; URL fragments and Rust-built runtime windows
-both failed to load the asset protocol on Windows. **A new window label must also be added
-to `src-tauri/capabilities/default.json`** (`["main", "editor-*", "draw"]`) or every Tauri
-API call from it is denied.
+There is one window. `src/App.tsx` renders `<Panel />` unconditionally; the tray icon
+and the double-tap shortcut show and hide it. **Any new window label must also be added
+to `src-tauri/capabilities/default.json`** (currently `["main"]`) or every Tauri API call
+from it is denied.
 
 ### Rust core (`src-tauri/src/`)
 
@@ -55,23 +55,33 @@ API call from it is denied.
 | --- | --- |
 | `main.rs` | Builder, plugin + command registration, setup |
 | `commands.rs` | Every `#[tauri::command]`; each mutator ends by emitting `refresh` |
-| `db.rs` | Schema, `AppState`, additive `ALTER TABLE` migrations |
-| `capture.rs` | Double-shift listener, fallback hotkeys, copy-chord capture |
+| `db.rs` | Schema (`clipboard` table), `AppState`, settings helpers |
+| `clipwatch.rs` | The passive clipboard watcher: detect a change, record it |
+| `capture.rs` | Double-shift listener, fallback hotkeys, copy-chord injection |
 | `panel.rs` | Show/hide/toggle/position; Windows focus hand-back |
 | `tray.rs`, `glass.rs` | Tray menu; per-OS backdrop (acrylic / vibrancy / none) |
 
-Migrations are additive `ALTER TABLE` statements whose errors are ignored (`db.rs:96-118`) —
-follow that pattern rather than introducing a version-numbered migration system.
+## The clipboard watcher (`clipwatch.rs`)
 
-### The Panel is the monolith
+This is the heart of the app, and the part with the sharpest edges.
 
-`src/components/Panel.tsx` (~1100 lines) owns search, composer, multi-select, all global
-key handling, drag-drop, paste, context menus, toasts, and the update banner. Other
-components are small and leaf-ish (`ItemCard`, `SectionSwitcher`, `BranchPanel`,
-`ContextMenu`, `SettingsSheet`, `ShortcutsEditor`, `ShortcutsSheet`, `Editor`).
-`src/draw/shapes.ts` is a deliberately pure, dependency-free model (no React, no Tauri);
-`DrawWindow.tsx` keeps its shape model in **refs, mutated imperatively**, with React state
-only for the toolbar.
+- **macOS reads `NSPasteboard` directly** (`objc2-app-kit`, already in the tree via
+  `arboard`, so no extra build). `changeCount` is the pasteboard's revision counter:
+  it bumps whenever *anything* writes to the clipboard. The watcher polls that counter
+  every 250 ms and only touches the pasteboard contents when the counter moved.
+- **Every other platform** polls the text with `arboard` and compares it with the last
+  text seen.
+- **Cooper's own writes must not be recorded.** Copying a history entry back onto the
+  clipboard is not something the user copied. On macOS the pasteboard's exact revision
+  makes this precise (`note_own_write` records the revision after the write; the watcher
+  skips anything at or below it). `begin_own_write` closes the few-microsecond window
+  between the write and that read.
+- **A copy of the same text twice in a row adds nothing** to a history, so the newest
+  text entry is compared before a new row is inserted.
+- The history is bounded (`clipboard_max`, default 500); pruning removes the oldest
+  entries *and* their image files.
+- Reading the clipboard needs no permission on macOS. The Accessibility permission is
+  only for the double-shift shortcuts.
 
 ## Invariants that bite
 
@@ -79,31 +89,25 @@ only for the toolbar.
    `#[serde(rename_all = "camelCase")]`, so JS sees camelCase over a snake_case DB.
    Changing a Rust struct breaks the frontend **with no compile error** — update
    `types.ts` in the same change.
-2. **Items are a flat list, not a tree.** A "child" is an ordinary `Item` with
-   `parentId !== null`, regrouped client-side. Nesting is capped at one level by the UI
-   only (`renderItem` recurses only at `depth === 0`); the schema does not enforce it.
-3. **`kind === "image"` means `content` is an absolute file path, not text.** Check `kind`
+2. **`kind === "image"` means `content` is an absolute file path, not text.** Check `kind`
    before touching `content`.
-4. **Composer syntax (`# Name` / `## Name`) is parsed in Rust** (`commands.rs:31-48`), not
-   JS. The `##` "clears the board" effect is purely a UI scroll illusion (a computed
-   trailing spacer + scroll-to-top); Rust never collapses other sections.
-5. **Overlays own Escape via capture-phase listeners** *and* Panel defensively early-returns
+3. **Old databases still carry the pre-clipboard `items` / `sections` tables.** They are
+   left untouched on purpose; `db::import_legacy_items` copies their rows into the
+   `clipboard` table once, so old captures are not stranded. Nothing deletes them.
+4. **Overlays own Escape via capture-phase listeners** *and* Panel defensively early-returns
    when an overlay flag is set. A new overlay needs both halves or Esc hides the whole panel.
-6. **Native OS file drop is disabled on purpose** (`dragDropEnabled: false`) so the webview
-   delivers image *bytes* via HTML5 DnD. Images always travel as base64 + extension.
-7. **`src/sounds-builtin.ts` is generated** — edits are lost on the next `gen-sounds.mjs`.
+5. **The panel is a search box first.** It takes focus when shown; `Enter` or `Down` moves
+   into the results, where the arrow keys navigate and `Enter` copies.
+6. **`src/sounds-builtin.ts` is generated** — edits are lost on the next `gen-sounds.mjs`.
    `loadSoundPrefs()` must run before `play()` or playback is a silent no-op.
-8. **Shortcuts are listed in three places that drift**: `keybinds.ts` `DEFAULT_BINDS` (the
-   real behavior), `ShortcutsSheet.tsx` `GROUPS`, `ShortcutsEditor.tsx` `FIXED`, plus
-   hardcoded `kbd:` labels in Panel's `menuEntries`. Only `keybinds.ts` is live.
-9. `keybinds.ts` collapses `ctrlKey || metaKey` into one `mod` token by design — Ctrl and
-   Cmd are indistinguishable. It covers **in-app** actions only.
+7. `keybinds.ts` used to hold the in-app accelerators; there is no longer a rebindable
+   shortcut system — the panel's shortcuts are fixed and listed in `SettingsSheet`.
 
 ## Global capture: platform reality
 
-Left-Shift×2 (capture) and Right-Shift×2 (toggle) live entirely in Rust. There are **two
-implementations behind a `cfg`**, and they share `TAP_WINDOW`, `HOLD_LIMIT`, and `Side`
-from `capture.rs`:
+Left-Shift×2 (copy the selection) and Right-Shift×2 (toggle the panel) live entirely in
+Rust. There are **two implementations behind a `cfg`**, and they share `TAP_WINDOW`,
+`HOLD_LIMIT`, and `Side` from `capture.rs`:
 
 - Non-macOS: `capture.rs`, on an `rdev` listener thread.
 - macOS: `mac_tap.rs`, a listen-only `CGEventTap`. rdev is *not* a macOS dependency — its
@@ -128,13 +132,13 @@ bundle path, read-only volume) plus the quarantine xattr. `commands::mac_setup_s
 exposes that; `MacSetupSheet.tsx` renders one instruction at a time. **Order matters:
 relocation before permission** — a grant to a translocated copy can never persist.
 
-The UI keeps advertising double-shift on every platform (Panel empty state,
-`ShortcutsSheet`, `ShortcutsEditor`, tray tooltip); when the tap is inert it *adds* a
-setup affordance rather than removing the copy.
+The UI keeps advertising double-shift on every platform (Panel empty state, Settings);
+when the tap is inert it *adds* a setup affordance rather than removing the copy.
 
-Capture itself simulates the copy chord via `enigo` and reads the clipboard, using a
-zero-width sentinel to tell "nothing selected" from "same text re-copied". On macOS one
-Accessibility grant covers both the tap and `enigo`'s injection. Because releases are
-unsigned, TCC stores a bare cdhash, so **every rebuild invalidates the grant** while the
-checkbox still looks ticked. Signing with a stable self-signed certificate would fix that;
-ad-hoc signing would not.
+Copying the selection is now just the platform copy chord, injected with `enigo`. The
+watcher records the result, so there is nothing to parse and no sentinel to restore —
+if nothing was selected, the clipboard never changes and nothing is recorded.
+
+Because releases are unsigned, TCC stores a bare cdhash, so **every rebuild invalidates
+the grant** while the checkbox still looks ticked. Signing with a stable self-signed
+certificate would fix that; ad-hoc signing would not.

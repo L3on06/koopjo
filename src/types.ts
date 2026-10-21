@@ -1,31 +1,10 @@
-export interface Section {
+export interface ClipEntry {
   id: number;
-  name: string;
-  collapsed: boolean;
-}
-
-export interface Item {
-  id: number;
-  sectionId: number | null;
+  /** The copied text, or — for images — the absolute file path. */
   content: string;
-  /** "text" or "image"; for images `content` is the absolute file path. */
+  /** "text" or "image". */
   kind: string;
-  done: boolean;
   createdAt: number;
-  updatedAt: number;
-  /** Non-null when this item is a branch child (sub-point) of another item. */
-  parentId: number | null;
-  /** "inline" (nested bullets) or "panel" (side pane). */
-  branchStyle: string;
-  /** Inline-branch collapsed state. */
-  collapsed: boolean;
-}
-
-export interface Attachment {
-  id: number;
-  itemId: number;
-  path: string;
-  position: number;
 }
 
 export interface SoundPref {
@@ -35,7 +14,6 @@ export interface SoundPref {
 
 export interface SoundPrefs {
   capture: SoundPref;
-  newNote: SoundPref;
   volume: number;
 }
 
@@ -45,17 +23,16 @@ export interface UpdateInfo {
 }
 
 export interface AppState {
-  sections: Section[];
-  items: Item[];
-  attachments: Attachment[];
-  activeSectionId: number | null;
+  /** The clipboard history, newest first. */
+  clipboard: ClipEntry[];
   theme: string;
   appVersion: string;
   updateCheckEnabled: boolean;
   lastUpdateCheck: string;
-  exportDir: string;
-  obsidianVaultDir: string;
-  keybinds: string;
+  /** Whether the passive watcher records new copies. */
+  clipboardWatchEnabled: boolean;
+  /** How many entries the history keeps before the oldest are pruned. */
+  clipboardMax: number;
 }
 
 export interface MacSetup {

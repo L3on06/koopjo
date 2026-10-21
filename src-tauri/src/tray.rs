@@ -1,13 +1,13 @@
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
-use crate::{capture, panel};
+use crate::panel;
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "show", "Show / Hide Cooper", true, None::<&str>)?;
-    let cap_clip = MenuItem::with_id(app, "capture-clipboard", "Capture clipboard", true, None::<&str>)?;
+    let clear = MenuItem::with_id(app, "clear", "Clear clipboard history", true, None::<&str>)?;
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let autostart =
         CheckMenuItem::with_id(app, "autostart", "Start at login", true, autostart_on, None::<&str>)?;
@@ -16,7 +16,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         app,
         &[
             &show,
-            &cap_clip,
+            &clear,
             &PredefinedMenuItem::separator(app)?,
             &autostart,
             &PredefinedMenuItem::separator(app)?,
@@ -31,12 +31,23 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 .expect("app icon missing")
                 .clone(),
         )
-        .tooltip("Cooper — double-tap Right Shift to open")
+        .tooltip("Cooper — clipboard history")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "show" => panel::toggle(app),
-            "capture-clipboard" => capture::capture_clipboard(app),
+            "clear" => {
+                if let Some(db) = app.try_state::<crate::db::Db>() {
+                    if let Ok(conn) = db.0.lock() {
+                        if let Ok(files) = crate::db::clear_clipboard(&conn) {
+                            for f in files {
+                                let _ = std::fs::remove_file(f);
+                            }
+                        }
+                    }
+                    let _ = app.emit("refresh", ());
+                }
+            }
             "autostart" => {
                 let enabled = app.autolaunch().is_enabled().unwrap_or(false);
                 let result = if enabled {
