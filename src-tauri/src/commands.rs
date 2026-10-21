@@ -170,6 +170,18 @@ pub fn hide_panel(app: AppHandle) {
     panel::hide(&app);
 }
 
+/// Quit Koopjo (the red traffic-light button).
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Grow the panel to a roomier size, or shrink it back (the green button).
+#[tauri::command]
+pub fn toggle_panel_size(app: AppHandle) {
+    panel::toggle_size(&app);
+}
+
 /// Whether `url` is a plain https URL safe to hand to an OS opener as argv.
 /// Requires the https scheme, bounded length, and only ordinary URL characters —
 /// no whitespace, control chars, quotes, or shell metacharacters (`< > | ^ \``,

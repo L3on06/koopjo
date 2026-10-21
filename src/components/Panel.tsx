@@ -248,6 +248,56 @@ export default function Panel() {
 
   return (
     <div className="panel">
+      <div className="titlebar" data-tauri-drag-region>
+        <div className="traffic">
+          <button
+            className="tl tl-close"
+            title="Quit Koopjo"
+            onClick={() => api.quitApp()}
+          >
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
+              <path
+                d="M2 2 L8 8 M8 2 L2 8"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            className="tl tl-min"
+            title="Hide Koopjo"
+            onClick={() => api.hidePanel()}
+          >
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
+              <path
+                d="M2 5 H8"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            className="tl tl-zoom"
+            title="Resize"
+            onClick={() => api.togglePanelSize()}
+          >
+            <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
+              <path
+                d="M3 7 L7 3 M4.4 3 H7 V5.6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+        <div className="title">Koopjo</div>
+      </div>
+
       <div className="topbar" data-tauri-drag-region>
         <div className="search">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>

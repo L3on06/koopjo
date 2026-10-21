@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 
 /// On Windows, hiding an always-on-top window does not reliably hand focus
 /// back, so we remember the foreground window before taking focus and restore
@@ -83,6 +83,33 @@ pub fn hide(app: &AppHandle) {
 
 pub fn toggle(app: &AppHandle) {
     on_main(app, toggle_now);
+}
+
+/// Grow the panel to a roomier size, or shrink it back — the green
+/// traffic-light button.
+pub fn toggle_size(app: &AppHandle) {
+    on_main(app, toggle_size_now);
+}
+
+fn toggle_size_now(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let scale = win.scale_factor().unwrap_or(1.0);
+        // Compare in logical points, so the toggle means the same thing on
+        // every display scale.
+        let width = win
+            .outer_size()
+            .map(|s| s.width as f64 / scale)
+            .unwrap_or(380.0);
+        let (w, h) = if width >= 500.0 {
+            (380.0, 600.0)
+        } else {
+            (560.0, 760.0)
+        };
+        let _ = win.set_size(LogicalSize::new(w, h));
+        // The panel is docked to the right edge, so re-anchor it at its new
+        // size instead of leaving it hanging off the corner.
+        position(&win);
+    }
 }
 
 fn show_now(app: &AppHandle) {

@@ -39,6 +39,8 @@ fn main() {
             commands::export_clipboard,
             commands::capture_now,
             commands::hide_panel,
+            commands::quit_app,
+            commands::toggle_panel_size,
             commands::open_url,
             commands::set_update_check_enabled,
             commands::set_update_last_check,

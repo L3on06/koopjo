@@ -18,6 +18,8 @@ export const api = {
   exportClipboard: () => invoke<string>("export_clipboard"),
   captureNow: () => invoke("capture_now"),
   hidePanel: () => invoke("hide_panel"),
+  quitApp: () => invoke("quit_app"),
+  togglePanelSize: () => invoke("toggle_panel_size"),
   openUrl: (url: string) => invoke("open_url", { url }),
   setUpdateCheckEnabled: (enabled: boolean) =>
     invoke("set_update_check_enabled", { enabled }),

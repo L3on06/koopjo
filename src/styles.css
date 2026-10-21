@@ -145,6 +145,84 @@ kbd {
   overflow: hidden;
 }
 
+/* ============ title bar ============ */
+.titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 2px;
+  flex-shrink: 0;
+}
+
+.title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  user-select: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* macOS traffic lights: solid dots that reveal their glyph on hover. */
+.traffic {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.tl {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  transition: filter 0.1s ease;
+}
+
+.tl svg {
+  display: block;
+}
+
+.tl:hover {
+  filter: brightness(1.12);
+}
+
+.tl-close {
+  background: #ff5f57;
+}
+
+.tl-min {
+  background: #febc2e;
+}
+
+.tl-zoom {
+  background: #28c840;
+}
+
+.tl-close:hover {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.tl-min:hover {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.tl-zoom:hover {
+  color: rgba(0, 0, 0, 0.55);
+}
+
 /* ============ top bar ============ */
 .topbar {
   display: flex;
