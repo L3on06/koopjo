@@ -1,116 +1,111 @@
-# Koopjo — your clipboard, as a history you can copy from
+# Koopjo
 
-[![Release](https://img.shields.io/github/v/release/TouchMyBar/koopjo)](https://github.com/TouchMyBar/koopjo/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TouchMyBar/koopjo/total)](https://github.com/TouchMyBar/koopjo/releases)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflows/build.yml/badge.svg)](https://github.com/TouchMyBar/koopjo/actions)
+**Your clipboard, as a history you can copy from.**
 
-**Koopjo** is a free, open-source clipboard history for **Windows, macOS & Linux**.
+Copy anything — a snippet of code, a link, an address, a screenshot — and Koopjo
+remembers it. When you need it again, one shortcut brings the whole history up,
+you click the entry, and it's back on your clipboard.
 
-It sits quietly in the background and watches the system clipboard. Everything
-you copy — a snippet of code, a URL, an address, a screenshot — is recorded the
-moment it happens. When you need it again, summon Koopjo with a double-tap of
-Right Shift, pick the entry, and it is back on your clipboard.
+![Release](https://img.shields.io/github/v/release/TouchMyBar/koopjo)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-**Local and private.** No sync, no telemetry, no account. Everything lives in a
-single SQLite file on your machine.
+## What problem it solves
 
-## How it works
+You copy a command, switch to the terminal — it's gone.
+You copy a link, answer three messages — it's gone.
+You copy a paragraph, then think of one more thing to say about it — it's gone.
 
-- Copy anything, anywhere → it lands in Koopjo's history by itself.
-- **Double-tap Right Shift** → Koopjo appears with your history.
-- Click an entry (or press `Enter`) → it is copied back to your clipboard.
-- **Double-tap Left Shift** → copies the current selection of the app you are
-  working in, which the history then records like any other copy.
+Your Mac keeps only the *last* thing you copied. Koopjo remembers all of
+them, in order, searchable, until you delete them. That's the whole product.
+(The last 500 by default — change that in Settings if you want more or less.)
 
-## Shortcuts
+## Install on macOS
 
-| Action | Shortcut |
+1. **Download** the `.dmg` from [Releases](https://github.com/TouchMyBar/koopjo/releases/latest).
+2. **Open** the `.dmg` and drag **Koopjo** into **Applications**.
+3. **Eject** the disk image (drag it to the trash).
+4. **Open Koopjo** from Applications. The first time, right-click the icon →
+   *Open* → *Open* — or run this in a terminal:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Koopjo.app
+   ```
+5. **Look in the menu bar** (next to the clock) — that's Koopjo. There's no Dock
+   icon; it lives in the menu bar.
+6. Right-click the menu bar icon → **Start at login** if you want it there
+   automatically.
+
+Step 3 and 4 matter more than they look: macOS runs a freshly-downloaded app
+from a temporary copy, where nothing you allow ever sticks. Moving it to
+Applications and clearing that flag is what makes the permissions work.
+
+### The double-tap shortcut (optional)
+
+`Right Shift` twice opens the history from any app; `Left Shift` twice copies
+whatever is selected in the app you're in. macOS only lets an app see a bare
+Shift key with the **Accessibility** permission, so grant it once:
+
+**System Settings → Privacy & Security → Accessibility → tick Koopjo.**
+
+Ticking the box works immediately — no restart. If the shortcut stops working
+after an update, remove Koopjo with **−** and add it back (unsigned builds look
+like a brand-new app to macOS).
+
+Without it, the fallback hotkeys still work: `Ctrl+Shift+Space` to open,
+`Ctrl+Shift+C` to copy the selection.
+
+### Windows and Linux
+
+Grab the `.exe` installer (Windows) or the `.AppImage` (Linux) from the same
+Releases page. Everything else works the same.
+
+## Using it
+
+- **Copy anything** → it lands in the history by itself, while the app runs.
+- **`Right Shift` twice** → the history pops up.
+- **Click an entry** (or press `Enter`) → it's back on your clipboard.
+- **Start typing** → searches the history as you type.
+- **Image entries** (screenshots, copied pictures) show as thumbnails; click one
+  to put the image back on your clipboard, ready to paste.
+
+| Key | What it does |
 | --- | --- |
-| Show / hide Koopjo (any app) | `Right Shift` + `Right Shift` |
-| Copy the current selection | `Left Shift` + `Left Shift` |
-| Show / hide (fallback) | `Ctrl/Cmd` + `Shift` + `Space` |
-| Copy selection (fallback) | `Ctrl/Cmd` + `Shift` + `C` |
-| Search the history | `/` or just start typing |
-| Copy the highlighted entry | `Enter` or `Ctrl/Cmd` + `C` |
-| Delete the highlighted entry | `Del` |
-| Dismiss | `Esc` |
+| `Right Shift` ×2 | Show / hide the history |
+| `Left Shift` ×2 | Copy the current selection |
+| `/` | Jump to the search box |
+| `↑` `↓` | Move through the history |
+| `Enter` | Copy the selected entry |
+| `Ctrl/Cmd` + `C` | Copy the selected entry |
+| `Del` | Delete the selected entry |
+| `Esc` | Clear the search, then close the panel |
 
-## Features
+The three dots in the corner hold the rest: turn the watcher on or off, switch
+the theme, export the history, clear it, and open Settings.
 
-- **Clipboard history** — a passive watcher records every copy, so nothing is
-  lost between "I copied that" and "where did I put it?". The history keeps the
-  last 500 entries by default (configurable in Settings); the oldest fall off
-  the end.
-- **Text and images** — text entries are stored as they were copied. PNG images
-  (screenshots, copied pictures) are stored as files and shown as thumbnails;
-  clicking one puts the image back on your clipboard, ready to paste.
-- **Search** — the panel is a search box first: type to filter the history,
-  `Enter` to copy the top hit.
-- **Focus hand-back** — hiding Koopjo with `Esc` returns focus to the app you
-  were working in.
-- **Themes** — System / Light / Dark / **Glass**. Glass is a translucent
-  liquid-glass look built on each OS's cheapest compositor effect: Windows DWM
-  acrylic, macOS `NSVisualEffectView` vibrancy (GPU-composited, effectively
-  free). Linux gets plain translucency; KWin or picom can blur it.
-- **Tray app** — closes to the tray, optional start-at-login, single-instance.
-- **Your data stays yours** — one SQLite file, plus one-click *Export to
-  Markdown* so nothing is ever locked in.
+## Your data stays yours
 
-## Building from source
+Everything lives in one SQLite file on your machine — `koopjo.db` in the app
+data folder. No account, no sync, no telemetry. Want it elsewhere? *Export
+history* writes the whole thing to a Markdown file in your Documents folder.
 
-Prerequisites: [Rust](https://rustup.rs), Node 18+, and the
-[Tauri 2 platform prerequisites](https://tauri.app/start/prerequisites/)
-(WebView2 on Windows — preinstalled on Win 11; `libwebkit2gtk-4.1` etc. on
-Linux).
+## Build from source
+
+Needs [Rust](https://rustup.rs), Node 18+, and the
+[Tauri 2 prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 npm install
-npm run tauri dev      # run in development
-npm run tauri build    # produce installers/bundles for your OS
+npm run tauri dev      # run it in development
+npm run tauri build    # build installers for your OS
 ```
 
-If you plan to **publish** a binary you built yourself, strip your own paths out
-of it first. Rust bakes dependency source paths into panic messages, and
-`strip` does not remove them, so an ordinary build embeds your home directory
-several hundred times over:
+The built app ends up in `src-tauri/target/release/bundle/`. To install what you
+just built:
 
 ```sh
-RUSTFLAGS="--remap-path-prefix=$HOME=/build" npm run tauri build
+cp -R src-tauri/target/release/bundle/macos/Koopjo.app /Applications/
+xattr -dr com.apple.quarantine /Applications/Koopjo.app
+open -a /Applications/Koopjo.app
 ```
-
-CI already does this. (Cargo's own `trim-paths` would be tidier, but it is still
-nightly-only.)
-
-One Tauri 2 codebase (Rust core + web UI in the OS webview) compiles to a
-~10 MB native binary on every platform. No Electron.
-
-## Platform notes
-
-- **macOS** — the clipboard watcher reads `NSPasteboard` directly and needs no
-  permission at all. The double-shift shortcuts use a low-level event tap, which
-  needs the Accessibility permission (one checkbox: it covers both watching for
-  the Shift taps and sending the copy chord). Without it the fallback hotkeys
-  still work. Ticking the box takes effect immediately — no relaunch. Koopjo
-  shows a short setup guide whenever it detects the shortcuts are inert.
-  Because the released builds are unsigned, macOS treats **every Koopjo update
-  as a different app** and silently drops the permission while leaving the
-  checkbox visibly ticked. If double-shift stops after an update, remove Koopjo
-  from the Accessibility list with **−** and add it back. Koopjo notices this
-  and reopens the guide by itself.
-- **Linux** — the raw keyboard hook works on X11; on Wayland use the fallback
-  hotkeys.
-- **Windows** — the watcher polls the clipboard; the double-shift shortcuts need
-  no special permission there.
-
-## Data
-
-- Database: `koopjo.db` in the app data directory
-  (`%APPDATA%/app.koopjo.desktop` on Windows,
-  `~/Library/Application Support/app.koopjo.desktop` on macOS,
-  `~/.local/share/app.koopjo.desktop` on Linux).
-- `⋯ → Export history…` writes the whole history to `koopjo-clipboard.md` in
-  your Documents folder.
 
 ## License
 
