@@ -239,6 +239,14 @@ export default function Panel() {
         onClick: () => api.captureNow(),
       },
       {
+        label: "Bigger / smaller panel",
+        onClick: () => api.togglePanelSize(),
+      },
+      {
+        label: fullscreen ? "Leave full screen" : "Full screen",
+        onClick: () => toggleFullscreen(),
+      },
+      {
         label: "Export history…",
         onClick: async () => {
           const path = await api.exportClipboard();
@@ -307,8 +315,8 @@ export default function Panel() {
           </button>
           <button
             className="tl tl-min"
-            title="Bigger / smaller panel"
-            onClick={() => api.togglePanelSize()}
+            title="Hide Koopjo (it stays in the Dock and menu bar)"
+            onClick={() => api.hidePanel()}
           >
             <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
               <path
