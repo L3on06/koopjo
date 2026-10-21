@@ -248,7 +248,7 @@ export default function Panel() {
 
   return (
     <div className="panel">
-      <div className="titlebar" data-tauri-drag-region>
+      <div className="titlebar" data-tauri-drag-region="deep">
         <div className="traffic">
           <button
             className="tl tl-close"
