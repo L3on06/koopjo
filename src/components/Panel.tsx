@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, useAppState, useMacSetup } from "../store";
 import type { ClipEntry } from "../types";
@@ -96,6 +97,39 @@ export default function Panel() {
     [flashToast],
   );
 
+  // Full screen: the window fills the display, so the panel card does too.
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    if (fullscreen) document.documentElement.dataset.fullscreen = "1";
+    else delete document.documentElement.dataset.fullscreen;
+  }, [fullscreen]);
+
+  // The window can also leave full screen on its own (Esc, or the system
+  // animating it back), so re-read the state whenever the window resizes.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let timer: number | undefined;
+    const unlisten = win.onResized(() => {
+      window.clearTimeout(timer);
+      // Resizes arrive in bursts during the transition; wait for it to settle.
+      timer = window.setTimeout(() => {
+        api.isFullscreen().then(setFullscreen).catch(() => {});
+      }, 700);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unlisten.then((f) => f()).catch(() => {});
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      setFullscreen(await api.toggleFullscreen());
+    } catch (e) {
+      flashToast(typeof e === "string" ? e : "Couldn't go full screen");
+    }
+  }, [flashToast]);
+
   const deleteEntry = useCallback(
     async (entry: ClipEntry) => {
       await api.deleteClip(entry.id);
@@ -117,6 +151,11 @@ export default function Panel() {
         if (showSettings || showMacSetup || appMenu || itemMenu) return; // overlays close themselves
         if (query) {
           setQuery("");
+          return;
+        }
+        // In full screen, Escape leaves full screen rather than closing it.
+        if (fullscreen) {
+          toggleFullscreen();
           return;
         }
         api.hidePanel();
@@ -167,6 +206,8 @@ export default function Panel() {
     copyEntry,
     deleteEntry,
     focusSearch,
+    fullscreen,
+    toggleFullscreen,
   ]);
 
   // Keep the keyboard selection in view.
@@ -252,8 +293,8 @@ export default function Panel() {
         <div className="traffic">
           <button
             className="tl tl-close"
-            title="Quit Koopjo"
-            onClick={() => api.quitApp()}
+            title="Close the window (Koopjo stays in the Dock and menu bar)"
+            onClick={() => api.hidePanel()}
           >
             <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
               <path
@@ -266,8 +307,8 @@ export default function Panel() {
           </button>
           <button
             className="tl tl-min"
-            title="Hide Koopjo"
-            onClick={() => api.hidePanel()}
+            title="Bigger / smaller panel"
+            onClick={() => api.togglePanelSize()}
           >
             <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
               <path
@@ -280,8 +321,8 @@ export default function Panel() {
           </button>
           <button
             className="tl tl-zoom"
-            title="Resize"
-            onClick={() => api.togglePanelSize()}
+            title="Full screen (its own desktop on macOS)"
+            onClick={() => toggleFullscreen()}
           >
             <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
               <path

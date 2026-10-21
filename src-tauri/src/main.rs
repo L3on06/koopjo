@@ -4,6 +4,7 @@ mod capture;
 mod clipwatch;
 mod commands;
 mod db;
+mod fullscreen;
 mod glass;
 #[cfg(target_os = "macos")]
 mod mac_setup;
@@ -41,6 +42,8 @@ fn main() {
             commands::hide_panel,
             commands::quit_app,
             commands::toggle_panel_size,
+            commands::toggle_fullscreen,
+            commands::is_fullscreen,
             commands::open_url,
             commands::set_update_check_enabled,
             commands::set_update_last_check,
@@ -58,8 +61,10 @@ fn main() {
             let watch = db::clipboard_watch_enabled(&conn);
             app.manage(db::Db(Mutex::new(conn)));
 
+            // A regular (Dock) app, not an accessory one: closing the panel
+            // leaves Koopjo in the Dock, the way other Mac apps behave.
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            app.set_activation_policy(tauri::ActivationPolicy::Regular);
 
             tray::create(app.handle())?;
             capture::register_fallback_shortcuts(app.handle());
@@ -90,6 +95,12 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Koopjo");
+        .build(tauri::generate_context!())
+        .expect("error while building Koopjo")
+        .run(|app, event| {
+            // Clicking the Dock icon brings the panel back.
+            if let tauri::RunEvent::Reopen { .. } = event {
+                panel::show(app);
+            }
+        });
 }

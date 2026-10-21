@@ -1,6 +1,6 @@
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::{clipwatch, db, glass, panel};
+use crate::{clipwatch, db, fullscreen, glass, panel};
 
 type CmdResult<T> = Result<T, String>;
 
@@ -176,10 +176,31 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
-/// Grow the panel to a roomier size, or shrink it back (the green button).
+/// Grow the panel to a roomier size, or shrink it back (the yellow button).
 #[tauri::command]
 pub fn toggle_panel_size(app: AppHandle) {
     panel::toggle_size(&app);
+}
+
+/// Enter or leave full screen (the green button). On macOS the window gets
+/// its own desktop, like any other app.
+#[tauri::command]
+pub fn toggle_fullscreen(app: AppHandle) -> CmdResult<bool> {
+    let win = app.get_webview_window("main").ok_or("no window")?;
+    let next = !win.is_fullscreen().unwrap_or(false);
+    if next {
+        fullscreen::enter(&app, &win);
+    } else {
+        fullscreen::leave(&app, &win);
+    }
+    Ok(next)
+}
+
+/// Whether the window is currently full screen.
+#[tauri::command]
+pub fn is_fullscreen(app: AppHandle) -> CmdResult<bool> {
+    let win = app.get_webview_window("main").ok_or("no window")?;
+    Ok(win.is_fullscreen().unwrap_or(false))
 }
 
 /// Whether `url` is a plain https URL safe to hand to an OS opener as argv.

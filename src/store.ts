@@ -20,6 +20,8 @@ export const api = {
   hidePanel: () => invoke("hide_panel"),
   quitApp: () => invoke("quit_app"),
   togglePanelSize: () => invoke("toggle_panel_size"),
+  toggleFullscreen: () => invoke<boolean>("toggle_fullscreen"),
+  isFullscreen: () => invoke<boolean>("is_fullscreen"),
   openUrl: (url: string) => invoke("open_url", { url }),
   setUpdateCheckEnabled: (enabled: boolean) =>
     invoke("set_update_check_enabled", { enabled }),

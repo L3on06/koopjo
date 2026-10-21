@@ -35,6 +35,10 @@ mod foreground {
 
 /// Dock the panel to the right edge of the monitor it's on, vertically centered.
 pub fn position(win: &WebviewWindow) {
+    // A full-screen window owns the whole display — leave it alone.
+    if win.is_fullscreen().unwrap_or(false) {
+        return;
+    }
     let monitor = match win.current_monitor() {
         Ok(Some(m)) => m,
         _ => match win.primary_monitor() {

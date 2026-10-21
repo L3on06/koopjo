@@ -365,6 +365,23 @@ kbd {
   animation: shimmer 1.2s infinite;
 }
 
+/* ============ full screen ============
+   In full screen the window owns the whole display, so the panel card
+   stops being a card and becomes the screen. */
+:root[data-fullscreen="1"] body {
+  padding: 0;
+}
+
+:root[data-fullscreen="1"] .panel {
+  border-radius: 0;
+  border-width: 0;
+  box-shadow: none;
+}
+
+:root[data-fullscreen="1"] .titlebar {
+  padding-top: 14px;
+}
+
 /* ============ status bar ============ */
 .statusbar {
   flex-shrink: 0;
