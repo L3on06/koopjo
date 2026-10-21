@@ -12,19 +12,19 @@ function step(s: MacSetup) {
       title: "Double-shift is working",
       lines: [
         "Tap Left Shift twice to capture whatever text is selected.",
-        "Tap Right Shift twice to show or hide Cooper.",
+        "Tap Right Shift twice to show or hide Koopjo.",
       ],
     };
   }
 
   if (s.translocated && s.onReadOnlyVolume) {
     return {
-      title: "Move Cooper out of its disk image",
+      title: "Move Koopjo out of its disk image",
       lines: [
-        "Cooper is running from the disk image you downloaded, which macOS keeps read-only. Permissions granted here are forgotten every time you open it.",
-        "1. Drag Cooper into your Applications folder.",
-        "2. Eject the Cooper disk image.",
-        "3. Open Cooper from Applications, then come back here.",
+        "Koopjo is running from the disk image you downloaded, which macOS keeps read-only. Permissions granted here are forgotten every time you open it.",
+        "1. Drag Koopjo into your Applications folder.",
+        "2. Eject the Koopjo disk image.",
+        "3. Open Koopjo from Applications, then come back here.",
       ],
       note: s.realPath,
     };
@@ -32,10 +32,10 @@ function step(s: MacSetup) {
 
   if (s.translocated) {
     return {
-      title: "Move Cooper to Applications",
+      title: "Move Koopjo to Applications",
       lines: [
-        "macOS is running Cooper from a temporary copy, so it cannot remember permissions.",
-        "Move Cooper into your Applications folder using Finder, then open it again.",
+        "macOS is running Koopjo from a temporary copy, so it cannot remember permissions.",
+        "Move Koopjo into your Applications folder using Finder, then open it again.",
       ],
       note: s.realPath,
       fix: "Unlock this copy instead",
@@ -44,23 +44,23 @@ function step(s: MacSetup) {
 
   if (s.willTranslocate) {
     return {
-      title: "Unlock Cooper first",
+      title: "Unlock Koopjo first",
       lines: [
-        "Cooper is still marked as downloaded from the internet. Until that is cleared, macOS will keep running it from a temporary copy and no permission will stick.",
-        "Click below, then quit and reopen Cooper.",
+        "Koopjo is still marked as downloaded from the internet. Until that is cleared, macOS will keep running it from a temporary copy and no permission will stick.",
+        "Click below, then quit and reopen Koopjo.",
       ],
       note: s.realPath,
-      fix: "Unlock Cooper",
+      fix: "Unlock Koopjo",
     };
   }
 
   return {
-    title: "Let Cooper watch for the double-tap",
+    title: "Let Koopjo watch for the double-tap",
     lines: [
-      "Only a system permission can see a bare Shift key. Cooper reads nothing else and stores nothing.",
+      "Only a system permission can see a bare Shift key. Koopjo reads nothing else and stores nothing.",
       "1. Click Open Accessibility Settings below.",
       "2. Click the padlock at the bottom left and enter your password.",
-      "3. Tick the box next to Cooper in the list.",
+      "3. Tick the box next to Koopjo in the list.",
     ],
     open: true,
   };
@@ -92,7 +92,7 @@ export default function MacSetupSheet({
     setBusy(null);
     try {
       await api.macRemoveQuarantine(setup.realPath);
-      setBusy("Unlocked. Quit Cooper and open it again.");
+      setBusy("Unlocked. Quit Koopjo and open it again.");
     } catch (e) {
       setBusy(String(e));
     }
@@ -122,17 +122,17 @@ export default function MacSetupSheet({
           </div>
           {s.done ? null : (
             <p className="setup-line setup-muted">
-              This window updates on its own the moment it works — no need to restart Cooper.
+              This window updates on its own the moment it works — no need to restart Koopjo.
             </p>
           )}
         </div>
         <div className="sheet-group">
-          <div className="sheet-group-title">After a Cooper update</div>
+          <div className="sheet-group-title">After a Koopjo update</div>
           <p className="setup-line setup-muted">
-            Cooper isn't signed with a paid Apple certificate, so macOS treats each new build as a
+            Koopjo isn't signed with a paid Apple certificate, so macOS treats each new build as a
             different app and quietly drops the permission — the checkbox still looks ticked. If
-            double-shift stops working after an update, open Accessibility settings, select Cooper,
-            click <b>−</b> to remove it, then reopen Cooper and tick it again. Cooper will notice and
+            double-shift stops working after an update, open Accessibility settings, select Koopjo,
+            click <b>−</b> to remove it, then reopen Koopjo and tick it again. Koopjo will notice and
             reopen this guide on its own.
           </p>
         </div>

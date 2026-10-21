@@ -1,7 +1,7 @@
 import { api } from "./store";
 import type { AppState, UpdateInfo } from "./types";
 
-const RELEASES_API = "https://api.github.com/repos/TouchMyBar/cooper/releases/latest";
+const RELEASES_API = "https://api.github.com/repos/TouchMyBar/koopjo/releases/latest";
 
 /** Local calendar date as YYYY-MM-DD, for the once-per-day gate. */
 export function todayLocal(): string {

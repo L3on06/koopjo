@@ -303,7 +303,7 @@ export default function Panel() {
             {!query && (
               <div className="empty-rows">
                 <div className="empty-row">
-                  <span>Show Cooper</span>
+                  <span>Show Koopjo</span>
                   <span>
                     <kbd>Right Shift</kbd> <kbd>Right Shift</kbd>
                   </span>
@@ -349,7 +349,7 @@ export default function Panel() {
 
       {update && (
         <div className="update-banner">
-          <span className="update-text">Cooper {update.tag} is available</span>
+          <span className="update-text">Koopjo {update.tag} is available</span>
           <button
             className="update-download"
             onClick={() => {

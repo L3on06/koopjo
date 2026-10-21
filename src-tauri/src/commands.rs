@@ -144,7 +144,7 @@ pub fn export_clipboard(app: AppHandle, db: State<db::Db>) -> CmdResult<String> 
         let conn = db.0.lock().map_err(err)?;
         db::list_clipboard(&conn).map_err(err)?
     };
-    let mut md = String::from("# Cooper clipboard history\n\n");
+    let mut md = String::from("# Koopjo clipboard history\n\n");
     for e in &entries {
         if e.kind == "image" {
             let name = e.content.replace('\\', "/");
@@ -155,7 +155,7 @@ pub fn export_clipboard(app: AppHandle, db: State<db::Db>) -> CmdResult<String> 
         }
     }
     let dir = app.path().resolve("", BaseDirectory::Document).map_err(err)?;
-    let path = dir.join("cooper-clipboard.md");
+    let path = dir.join("koopjo-clipboard.md");
     std::fs::write(&path, md).map_err(err)?;
     Ok(path.to_string_lossy().into_owned())
 }

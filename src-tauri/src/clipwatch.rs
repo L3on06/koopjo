@@ -14,7 +14,7 @@ static ENABLED: AtomicBool = AtomicBool::new(true);
 
 /// On macOS the general pasteboard's revision counter is exact, so a change
 /// we caused ourselves is identified by "revision <= this". Everything up to
-/// and including this revision came from Cooper.
+/// and including this revision came from Koopjo.
 #[cfg(target_os = "macos")]
 static IGNORE_UNTIL: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
@@ -28,7 +28,7 @@ static OWN_HASH: AtomicU64 = AtomicU64::new(0);
 #[cfg(not(target_os = "macos"))]
 static OWN_SKIP_NEXT: AtomicBool = AtomicBool::new(false);
 
-/// Set while Cooper is writing to the clipboard, so the change we cause is
+/// Set while Koopjo is writing to the clipboard, so the change we cause is
 /// never recorded as a new history entry.
 static PENDING_WRITE: AtomicBool = AtomicBool::new(false);
 
@@ -40,14 +40,14 @@ pub fn enabled() -> bool {
     ENABLED.load(Ordering::SeqCst)
 }
 
-/// Call before Cooper writes to the clipboard. The watcher skips a change it
+/// Call before Koopjo writes to the clipboard. The watcher skips a change it
 /// sees while this is set, which closes the window between the write and
 /// `note_own_write` (where the exact revision is not yet known).
 pub fn begin_own_write() {
     PENDING_WRITE.store(true, Ordering::SeqCst);
 }
 
-/// Called right after Cooper itself wrote to the clipboard, so the change we
+/// Called right after Koopjo itself wrote to the clipboard, so the change we
 /// caused is not recorded as a new history entry.
 pub fn note_own_write(text: Option<&str>) {
     #[cfg(target_os = "macos")]
@@ -71,7 +71,7 @@ pub fn note_own_write(text: Option<&str>) {
     PENDING_WRITE.store(false, Ordering::SeqCst);
 }
 
-/// True while Cooper is in the middle of writing to the clipboard.
+/// True while Koopjo is in the middle of writing to the clipboard.
 pub(crate) fn write_in_progress() -> bool {
     PENDING_WRITE.load(Ordering::SeqCst)
 }
@@ -264,7 +264,7 @@ fn store(app: &AppHandle, clip: source::Clip) {
     let conn = match db.0.lock() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("cooper: clipboard history locked: {e}");
+            eprintln!("koopjo: clipboard history locked: {e}");
             return;
         }
     };

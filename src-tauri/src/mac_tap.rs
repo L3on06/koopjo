@@ -10,7 +10,7 @@
 //! receiving keys and injecting the copy chord — one checkbox, no relaunch. An
 //! unauthorised tap does *not* fail loudly, so viability is judged by
 //! `CGEventTapIsEnabled` rather than by getting a handle back; see `run_tap`.
-//! We keep retrying, so ticking the box while Cooper is running starts the
+//! We keep retrying, so ticking the box while Koopjo is running starts the
 //! listener, and `is_running()` lets the UI show setup help until it does.
 
 use std::cell::RefCell;
@@ -81,9 +81,9 @@ pub fn is_running() -> bool {
     TAP_RUNNING.load(Ordering::Relaxed)
 }
 
-/// Whether Cooper holds the Accessibility permission.
+/// Whether Koopjo holds the Accessibility permission.
 ///
-/// Calling this also has a useful side effect: it makes macOS create Cooper's
+/// Calling this also has a useful side effect: it makes macOS create Koopjo's
 /// row in the Accessibility list, so the user can simply tick a checkbox
 /// instead of hunting for the app with the "+" button.
 pub fn is_trusted() -> bool {
@@ -172,12 +172,12 @@ fn on_flags_changed(state: &RefCell<State>, flags: u64, now: Instant) -> Action 
 /// KeyDown bit quietly stripped from its mask, permanently disabled and unable
 /// to be re-enabled. Only `CGEventTapIsEnabled` distinguishes a live tap from
 /// that corpse, so it is checked after arming and then periodically, which also
-/// catches the permission being revoked while Cooper runs.
+/// catches the permission being revoked while Koopjo runs.
 ///
 /// Note what is deliberately *not* here: a `CGPreflightListenEventAccess` gate.
 /// Ticking Accessibility does not create an Input Monitoring row, so that
 /// preflight reports false for an app that can nonetheless tap perfectly well.
-/// Gating on it strands a correctly-permitted Cooper in "needs setup" forever.
+/// Gating on it strands a correctly-permitted Koopjo in "needs setup" forever.
 /// Building the tap and asking whether it armed is the only trustworthy test.
 fn run_tap(app: &AppHandle) -> Result<(), &'static str> {
     let state = RefCell::new(State {
@@ -425,7 +425,7 @@ mod tests {
 /// is missing we keep retrying, and the fallback hotkeys work regardless.
 pub fn start(app: AppHandle) {
     // Asking once, even though the answer is ignored here, is what makes macOS
-    // list Cooper under Accessibility — so the setup guide can say "tick the
+    // list Koopjo under Accessibility — so the setup guide can say "tick the
     // box" rather than "find the app with the + button".
     let _ = is_trusted();
     std::thread::spawn(move || {
@@ -437,7 +437,7 @@ pub fn start(app: AppHandle) {
                 if reported != Some(reason) {
                     reported = Some(reason);
                     eprintln!(
-                        "cooper: double-shift inactive — {reason}; fallback hotkeys still work"
+                        "koopjo: double-shift inactive — {reason}; fallback hotkeys still work"
                     );
                 }
             }

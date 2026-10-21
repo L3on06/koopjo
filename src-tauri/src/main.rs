@@ -51,7 +51,7 @@ fn main() {
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
-            let conn = db::init(&data_dir.join("cooper.db"))?;
+            let conn = db::init(&data_dir.join("koopjo.db"))?;
             let glass_on = db::get_setting(&conn, "theme").as_deref() == Some("glass");
             let watch = db::clipboard_watch_enabled(&conn);
             app.manage(db::Db(Mutex::new(conn)));
@@ -89,5 +89,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running Cooper");
+        .expect("error while running Koopjo");
 }

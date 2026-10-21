@@ -27,7 +27,7 @@ Tauri 2: Rust core + React 18/TS/Vite webview. No router, no state library, no C
 framework. Runtime deps are only `react`, `react-dom`, `@tauri-apps/api`,
 `@tauri-apps/plugin-dialog`.
 
-**Cooper is a clipboard history.** It watches the system clipboard passively and
+**Koopjo is a clipboard history.** It watches the system clipboard passively and
 records everything the user copies. The panel is that history: search it, click an
 entry to put it back on the clipboard. There are no notes, sections, or branches.
 
@@ -71,7 +71,7 @@ This is the heart of the app, and the part with the sharpest edges.
   every 250 ms and only touches the pasteboard contents when the counter moved.
 - **Every other platform** polls the text with `arboard` and compares it with the last
   text seen.
-- **Cooper's own writes must not be recorded.** Copying a history entry back onto the
+- **Koopjo's own writes must not be recorded.** Copying a history entry back onto the
   clipboard is not something the user copied. On macOS the pasteboard's exact revision
   makes this precise (`note_own_write` records the revision after the write; the watcher
   skips anything at or below it). `begin_own_write` closes the few-microsecond window

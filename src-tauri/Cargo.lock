@@ -593,33 +593,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cooper"
-version = "0.3.75"
-dependencies = [
- "arboard",
- "base64 0.22.1",
- "core-foundation 0.10.1",
- "core-graphics 0.25.0",
- "enigo",
- "image",
- "libc",
- "objc2 0.6.4",
- "objc2-app-kit",
- "objc2-foundation",
- "rdev",
- "rusqlite",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-single-instance",
- "window-vibrancy",
-]
-
-[[package]]
 name = "core-foundation"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2191,6 +2164,33 @@ dependencies = [
  "bitflags 2.13.1",
  "serde",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "koopjo"
+version = "0.3.75"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "core-foundation 0.10.1",
+ "core-graphics 0.25.0",
+ "enigo",
+ "image",
+ "libc",
+ "objc2 0.6.4",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "rdev",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+ "window-vibrancy",
 ]
 
 [[package]]

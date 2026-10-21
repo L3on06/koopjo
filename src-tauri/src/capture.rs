@@ -76,7 +76,7 @@ pub fn start_double_shift_listener(app: AppHandle) {
             }
         });
         if let Err(e) = result {
-            eprintln!("cooper: global keyboard listener unavailable ({e:?}); double-shift shortcuts disabled, fallback hotkeys still active");
+            eprintln!("koopjo: global keyboard listener unavailable ({e:?}); double-shift shortcuts disabled, fallback hotkeys still active");
         }
     });
 }
@@ -92,14 +92,14 @@ pub fn register_fallback_shortcuts(app: &AppHandle) {
             panel::toggle(app);
         }
     }) {
-        eprintln!("cooper: could not register CmdOrCtrl+Shift+Space: {e}");
+        eprintln!("koopjo: could not register CmdOrCtrl+Shift+Space: {e}");
     }
     if let Err(e) = gs.on_shortcut("CmdOrCtrl+Shift+C", |app, _shortcut, event| {
         if event.state() == ShortcutState::Pressed {
             capture_selection(app);
         }
     }) {
-        eprintln!("cooper: could not register CmdOrCtrl+Shift+C: {e}");
+        eprintln!("koopjo: could not register CmdOrCtrl+Shift+C: {e}");
     }
 }
 
@@ -112,7 +112,7 @@ pub fn capture_selection(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         if let Err(e) = send_copy(&app) {
-            eprintln!("cooper: copy failed: {e}");
+            eprintln!("koopjo: copy failed: {e}");
         }
     });
 }

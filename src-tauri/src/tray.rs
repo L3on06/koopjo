@@ -6,12 +6,12 @@ use tauri_plugin_autostart::ManagerExt;
 use crate::panel;
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show / Hide Cooper", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show / Hide Koopjo", true, None::<&str>)?;
     let clear = MenuItem::with_id(app, "clear", "Clear clipboard history", true, None::<&str>)?;
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let autostart =
         CheckMenuItem::with_id(app, "autostart", "Start at login", true, autostart_on, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Cooper", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Koopjo", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -25,13 +25,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     )?;
 
     let autostart_item = autostart.clone();
-    TrayIconBuilder::with_id("cooper-tray")
+    TrayIconBuilder::with_id("koopjo-tray")
         .icon(
             app.default_window_icon()
                 .expect("app icon missing")
                 .clone(),
         )
-        .tooltip("Cooper — clipboard history")
+        .tooltip("Koopjo — clipboard history")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
@@ -56,7 +56,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                     app.autolaunch().enable()
                 };
                 if let Err(e) = result {
-                    eprintln!("cooper: autostart toggle failed: {e}");
+                    eprintln!("koopjo: autostart toggle failed: {e}");
                 }
                 let _ = autostart_item.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
             }

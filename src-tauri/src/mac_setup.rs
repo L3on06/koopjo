@@ -33,7 +33,7 @@ fn c_field(field: &[libc::c_char]) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-/// `.../Cooper.app/Contents/MacOS/cooper` -> `.../Cooper.app`
+/// `.../Koopjo.app/Contents/MacOS/koopjo` -> `.../Koopjo.app`
 fn bundle_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let bundle = exe.parent()?.parent()?.parent()?;
@@ -120,7 +120,7 @@ pub fn open_accessibility_settings() {
         .spawn();
 }
 
-/// Strip the quarantine flag so Gatekeeper stops running Cooper from a
+/// Strip the quarantine flag so Gatekeeper stops running Koopjo from a
 /// temporary copy. Fails harmlessly when the bundle is on a read-only volume.
 pub fn remove_quarantine(path: &str) -> Result<(), String> {
     let out = std::process::Command::new("xattr")

@@ -1,8 +1,8 @@
 [package]
-name = "cooper"
+name = "koopjo"
 version = "0.3.75"
-description = "Cooper — a FOSS capture panel for AI-assisted work"
-authors = ["Cooper contributors"]
+description = "Koopjo — a FOSS clipboard history for macOS, Windows & Linux"
+authors = ["Koopjo contributors"]
 license = "Apache-2.0"
 edition = "2021"
 

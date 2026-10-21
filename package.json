@@ -1,12 +1,12 @@
 {
-  "name": "cooper",
+  "name": "koopjo",
   "private": true,
   "version": "0.3.75",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TouchMyBar/cooper.git"
+    "url": "https://github.com/TouchMyBar/koopjo.git"
   },
   "scripts": {
     "dev": "vite",

@@ -1,15 +1,15 @@
-# Cooper — your Mac clipboard, as a history you can copy from
+# Koopjo — your clipboard, as a history you can copy from
 
-[![Release](https://img.shields.io/github/v/release/TouchMyBar/cooper)](https://github.com/TouchMyBar/cooper/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TouchMyBar/cooper/total)](https://github.com/TouchMyBar/cooper/releases)
+[![Release](https://img.shields.io/github/v/release/TouchMyBar/koopjo)](https://github.com/TouchMyBar/koopjo/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/TouchMyBar/koopjo/total)](https://github.com/TouchMyBar/koopjo/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflows/build.yml/badge.svg)](https://github.com/TouchMyBar/cooper/actions)
+[![Build](https://img.shields.io/github/actions/workflows/build.yml/badge.svg)](https://github.com/TouchMyBar/koopjo/actions)
 
-**Cooper** is a free, open-source clipboard history for **Windows, macOS & Linux**.
+**Koopjo** is a free, open-source clipboard history for **Windows, macOS & Linux**.
 
 It sits quietly in the background and watches the system clipboard. Everything
 you copy — a snippet of code, a URL, an address, a screenshot — is recorded the
-moment it happens. When you need it again, summon Cooper with a double-tap of
+moment it happens. When you need it again, summon Koopjo with a double-tap of
 Right Shift, pick the entry, and it is back on your clipboard.
 
 **Local and private.** No sync, no telemetry, no account. Everything lives in a
@@ -17,8 +17,8 @@ single SQLite file on your machine.
 
 ## How it works
 
-- Copy anything, anywhere → it lands in Cooper's history by itself.
-- **Double-tap Right Shift** → Cooper appears with your history.
+- Copy anything, anywhere → it lands in Koopjo's history by itself.
+- **Double-tap Right Shift** → Koopjo appears with your history.
 - Click an entry (or press `Enter`) → it is copied back to your clipboard.
 - **Double-tap Left Shift** → copies the current selection of the app you are
   working in, which the history then records like any other copy.
@@ -27,7 +27,7 @@ single SQLite file on your machine.
 
 | Action | Shortcut |
 | --- | --- |
-| Show / hide Cooper (any app) | `Right Shift` + `Right Shift` |
+| Show / hide Koopjo (any app) | `Right Shift` + `Right Shift` |
 | Copy the current selection | `Left Shift` + `Left Shift` |
 | Show / hide (fallback) | `Ctrl/Cmd` + `Shift` + `Space` |
 | Copy selection (fallback) | `Ctrl/Cmd` + `Shift` + `C` |
@@ -47,7 +47,7 @@ single SQLite file on your machine.
   clicking one puts the image back on your clipboard, ready to paste.
 - **Search** — the panel is a search box first: type to filter the history,
   `Enter` to copy the top hit.
-- **Focus hand-back** — hiding Cooper with `Esc` returns focus to the app you
+- **Focus hand-back** — hiding Koopjo with `Esc` returns focus to the app you
   were working in.
 - **Themes** — System / Light / Dark / **Glass**. Glass is a translucent
   liquid-glass look built on each OS's cheapest compositor effect: Windows DWM
@@ -91,12 +91,12 @@ One Tauri 2 codebase (Rust core + web UI in the OS webview) compiles to a
   permission at all. The double-shift shortcuts use a low-level event tap, which
   needs the Accessibility permission (one checkbox: it covers both watching for
   the Shift taps and sending the copy chord). Without it the fallback hotkeys
-  still work. Ticking the box takes effect immediately — no relaunch. Cooper
+  still work. Ticking the box takes effect immediately — no relaunch. Koopjo
   shows a short setup guide whenever it detects the shortcuts are inert.
-  Because the released builds are unsigned, macOS treats **every Cooper update
+  Because the released builds are unsigned, macOS treats **every Koopjo update
   as a different app** and silently drops the permission while leaving the
-  checkbox visibly ticked. If double-shift stops after an update, remove Cooper
-  from the Accessibility list with **−** and add it back. Cooper notices this
+  checkbox visibly ticked. If double-shift stops after an update, remove Koopjo
+  from the Accessibility list with **−** and add it back. Koopjo notices this
   and reopens the guide by itself.
 - **Linux** — the raw keyboard hook works on X11; on Wayland use the fallback
   hotkeys.
@@ -105,11 +105,11 @@ One Tauri 2 codebase (Rust core + web UI in the OS webview) compiles to a
 
 ## Data
 
-- Database: `cooper.db` in the app data directory
-  (`%APPDATA%/app.cooper.desktop` on Windows,
-  `~/Library/Application Support/app.cooper.desktop` on macOS,
-  `~/.local/share/app.cooper.desktop` on Linux).
-- `⋯ → Export history…` writes the whole history to `cooper-clipboard.md` in
+- Database: `koopjo.db` in the app data directory
+  (`%APPDATA%/app.koopjo.desktop` on Windows,
+  `~/Library/Application Support/app.koopjo.desktop` on macOS,
+  `~/.local/share/app.koopjo.desktop` on Linux).
+- `⋯ → Export history…` writes the whole history to `koopjo-clipboard.md` in
   your Documents folder.
 
 ## License

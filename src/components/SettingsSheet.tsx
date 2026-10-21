@@ -230,7 +230,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         <div className="settings-section-title">Keyboard</div>
         <div className="settings-card">
           <div className="settings-row">
-            <span className="settings-label">Show Cooper</span>
+            <span className="settings-label">Show Koopjo</span>
             <span className="settings-value">
               <span className="settings-path">Right Shift ×2</span>
             </span>
