@@ -176,6 +176,15 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// Minimise the window (the yellow button). On macOS this is the real
+/// `miniaturize:` — the window goes to the Dock, the app keeps running.
+#[tauri::command]
+pub fn minimize_panel(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.minimize();
+    }
+}
+
 /// Grow the panel to a roomier size, or shrink it back (the yellow button).
 #[tauri::command]
 pub fn toggle_panel_size(app: AppHandle) {

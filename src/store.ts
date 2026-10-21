@@ -18,6 +18,7 @@ export const api = {
   exportClipboard: () => invoke<string>("export_clipboard"),
   captureNow: () => invoke("capture_now"),
   hidePanel: () => invoke("hide_panel"),
+  minimizePanel: () => invoke("minimize_panel"),
   quitApp: () => invoke("quit_app"),
   togglePanelSize: () => invoke("toggle_panel_size"),
   toggleFullscreen: () => invoke<boolean>("toggle_fullscreen"),

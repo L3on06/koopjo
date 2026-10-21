@@ -122,6 +122,8 @@ fn show_now(app: &AppHandle) {
             foreground::remember();
         }
         position(&win);
+        // A minimised window stays in the Dock until it is restored.
+        let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
         let _ = app.emit("panel-shown", ());

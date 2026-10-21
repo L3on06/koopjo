@@ -315,8 +315,8 @@ export default function Panel() {
           </button>
           <button
             className="tl tl-min"
-            title="Hide Koopjo (it stays in the Dock and menu bar)"
-            onClick={() => api.hidePanel()}
+            title="Minimise Koopjo (the window goes to the Dock)"
+            onClick={() => api.minimizePanel()}
           >
             <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
               <path

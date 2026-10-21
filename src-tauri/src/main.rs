@@ -40,6 +40,7 @@ fn main() {
             commands::export_clipboard,
             commands::capture_now,
             commands::hide_panel,
+            commands::minimize_panel,
             commands::quit_app,
             commands::toggle_panel_size,
             commands::toggle_fullscreen,
