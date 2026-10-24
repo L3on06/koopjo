@@ -87,14 +87,24 @@ fn main() {
             }
             Ok(())
         })
-        .on_window_event(|window, event| {
+        .on_window_event(|window, event| match event {
             // Closing the panel hides it; the app lives in the tray.
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
                 if window.label() == "main" {
                     api.prevent_close();
                     let _ = window.hide();
                 }
             }
+            // Clicking another app hides the panel behind it, the way a native
+            // Mac panel does — instead of sitting on top of everything forever.
+            tauri::WindowEvent::Focused(false) => {
+                if window.label() == "main" {
+                    if let Some(win) = window.app_handle().get_webview_window("main") {
+                        panel::on_blur(&win);
+                    }
+                }
+            }
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("error while building Koopjo")

@@ -137,6 +137,27 @@ fn hide_now(app: &AppHandle) {
     }
 }
 
+/// Native panel behaviour: when the user clicks into another app, the panel
+/// steps aside — it hides — instead of hovering over that app's windows.
+/// Spotlight and friends all work this way: on top while it has the user's
+/// attention, gone the moment attention moves somewhere else. Reopening it is
+/// the usual paths: Right Shift x2, the tray, or the Dock icon.
+pub fn on_blur(win: &WebviewWindow) {
+    // A hidden window can never lose focus, so a blur while invisible is the
+    // tail of our own hide — doing it again would only fight the toggle.
+    if !win.is_visible().unwrap_or(false) {
+        return;
+    }
+    // Full screen is the one place the user has deliberately parked the panel:
+    // switching Spaces already takes it out of view, and hiding it here would
+    // yank the window out of its Space mid-transition.
+    if win.is_fullscreen().unwrap_or(false) {
+        return;
+    }
+    let _ = win.hide();
+    foreground::restore();
+}
+
 fn toggle_now(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let visible = win.is_visible().unwrap_or(false);
