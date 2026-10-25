@@ -1,5 +1,5 @@
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
@@ -33,7 +33,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         )
         .tooltip("Koopjo — clipboard history")
         .menu(&menu)
-        .show_menu_on_left_click(false)
+        // Any click on the menu bar icon opens the dropdown, so everything is
+        // reachable from there: show/hide, clear, autostart, quit.
+        .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "show" => panel::toggle(app),
             "clear" => {
@@ -62,16 +64,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             }
             "quit" => app.exit(0),
             _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                panel::toggle(tray.app_handle());
-            }
         })
         .build(app)?;
     Ok(())
