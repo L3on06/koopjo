@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../store";
 import type { MacSetup } from "../types";
+import Sheet from "./Sheet";
 
 /// The one thing the user should do right now. Order is not cosmetic: granting
 /// permission to a copy macOS is running from a temporary location can never
@@ -75,17 +76,6 @@ export default function MacSetupSheet({
 }) {
   const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
-
   const s = step(setup);
 
   const unlock = async () => {
@@ -99,44 +89,41 @@ export default function MacSetupSheet({
   };
 
   return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="sheet" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="sheet-title">{s.done ? "Set up" : "Set up double-shift"}</div>
-        <div className="sheet-group">
-          <div className="sheet-group-title">{s.title}</div>
-          {s.lines.map((line) => (
-            <p key={line} className="setup-line">
-              {line}
-            </p>
-          ))}
-          {s.note ? <p className="setup-path">{s.note}</p> : null}
-          {busy ? <p className="setup-line">{busy}</p> : null}
-          <div className="setup-actions">
-            {s.open ? (
-              <button onClick={() => api.macOpenAccessibility()}>
-                Open Accessibility Settings
-              </button>
-            ) : null}
-            {s.fix ? <button onClick={unlock}>{s.fix}</button> : null}
-            <button onClick={onClose}>{s.done ? "Done" : "Close"}</button>
-          </div>
-          {s.done ? null : (
-            <p className="setup-line setup-muted">
-              This window updates on its own the moment it works — no need to restart Koopjo.
-            </p>
-          )}
-        </div>
-        <div className="sheet-group">
-          <div className="sheet-group-title">After a Koopjo update</div>
-          <p className="setup-line setup-muted">
-            Koopjo isn't signed with a paid Apple certificate, so macOS treats each new build as a
-            different app and quietly drops the permission — the checkbox still looks ticked. If
-            double-shift stops working after an update, open Accessibility settings, select Koopjo,
-            click <b>−</b> to remove it, then reopen Koopjo and tick it again. Koopjo will notice and
-            reopen this guide on its own.
+    <Sheet title={s.done ? "Set up" : "Set up double-shift"} onClose={onClose}>
+      <div className="sheet-group">
+        <div className="sheet-group-title">{s.title}</div>
+        {s.lines.map((line) => (
+          <p key={line} className="setup-line">
+            {line}
           </p>
+        ))}
+        {s.note ? <p className="setup-path">{s.note}</p> : null}
+        {busy ? <p className="setup-line">{busy}</p> : null}
+        <div className="setup-actions">
+          {s.open ? (
+            <button onClick={() => api.macOpenAccessibility()}>
+              Open Accessibility Settings
+            </button>
+          ) : null}
+          {s.fix ? <button onClick={unlock}>{s.fix}</button> : null}
+          <button onClick={onClose}>{s.done ? "Done" : "Close"}</button>
         </div>
+        {s.done ? null : (
+          <p className="setup-line setup-muted">
+            This window updates on its own the moment it works — no need to restart Koopjo.
+          </p>
+        )}
       </div>
-    </div>
+      <div className="sheet-group">
+        <div className="sheet-group-title">After a Koopjo update</div>
+        <p className="setup-line setup-muted">
+          Koopjo isn't signed with a paid Apple certificate, so macOS treats each new build as a
+          different app and quietly drops the permission — the checkbox still looks ticked. If
+          double-shift stops working after an update, open Accessibility settings, select Koopjo,
+          click <b>−</b> to remove it, then reopen Koopjo and tick it again. Koopjo will notice and
+          reopen this guide on its own.
+        </p>
+      </div>
+    </Sheet>
   );
 }

@@ -79,6 +79,48 @@ pub fn delete_clip(app: AppHandle, db: State<db::Db>, id: i64) -> CmdResult<()> 
     Ok(())
 }
 
+/// Remove several entries at once (and their image files).
+#[tauri::command]
+pub fn delete_clips(app: AppHandle, db: State<db::Db>, ids: Vec<i64>) -> CmdResult<()> {
+    let files = {
+        let conn = db.0.lock().map_err(err)?;
+        db::delete_clips(&conn, &ids).map_err(err)?
+    };
+    for p in files {
+        let _ = std::fs::remove_file(p);
+    }
+    refresh(&app);
+    Ok(())
+}
+
+/// Save or unsave an entry so it stays in the Saved tab and out of cleanup.
+#[tauri::command]
+pub fn set_clip_saved(app: AppHandle, db: State<db::Db>, id: i64, saved: bool) -> CmdResult<()> {
+    {
+        let conn = db.0.lock().map_err(err)?;
+        db::set_clip_saved(&conn, id, saved).map_err(err)?;
+    }
+    refresh(&app);
+    Ok(())
+}
+
+/// Edit the text of a text entry.
+#[tauri::command]
+pub fn update_clip(app: AppHandle, db: State<db::Db>, id: i64, content: String) -> CmdResult<()> {
+    if content.trim().is_empty() {
+        return Err("A copy can't be empty".into());
+    }
+    let updated = {
+        let conn = db.0.lock().map_err(err)?;
+        db::update_clip_text(&conn, id, &content).map_err(err)?
+    };
+    if !updated {
+        return Err("Only text copies can be edited".into());
+    }
+    refresh(&app);
+    Ok(())
+}
+
 /// Empty the history.
 #[tauri::command]
 pub fn clear_clipboard(app: AppHandle, db: State<db::Db>) -> CmdResult<()> {
@@ -118,6 +160,31 @@ pub fn set_clipboard_max(app: AppHandle, db: State<db::Db>, max: i64) -> CmdResu
         let conn = db.0.lock().map_err(err)?;
         db::set_setting(&conn, "clipboard_max", &max.to_string()).map_err(err)?;
         db::prune_clipboard(&conn, max).map_err(err)?
+    };
+    for p in stale {
+        let _ = std::fs::remove_file(p);
+    }
+    refresh(&app);
+    Ok(())
+}
+
+/// How old unsaved entries may get before auto-cleanup removes them.
+#[tauri::command]
+pub fn set_clipboard_retention(
+    app: AppHandle,
+    db: State<db::Db>,
+    retention: String,
+) -> CmdResult<()> {
+    if !matches!(retention.as_str(), "never" | "day" | "week" | "month") {
+        return Err("unknown retention".into());
+    }
+    let stale = {
+        let conn = db.0.lock().map_err(err)?;
+        db::set_setting(&conn, "clipboard_retention", &retention).map_err(err)?;
+        match db::retention_max_age_ms(&conn) {
+            Some(age) => db::prune_by_age(&conn, age).map_err(err)?,
+            None => Vec::new(),
+        }
     };
     for p in stale {
         let _ = std::fs::remove_file(p);

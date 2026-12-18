@@ -1,5 +1,6 @@
 /* ============ Cooper — theme variables ============ */
 :root {
+  color-scheme: light;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius-panel: 18px;
@@ -22,6 +23,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: rgba(26, 26, 30, 0.97);
   --bg-solid: #1a1a1e;
   --card: #2a2a30;
@@ -108,13 +110,26 @@ body {
 
 input,
 textarea,
-button {
+button,
+select {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
+}
+
+/* Leave checkboxes, sliders, number spinners and selects with their native
+   platform appearance; only custom text fields and buttons are reset. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="number"]),
+textarea,
+button {
   background: none;
   border: none;
   outline: none;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 button {
@@ -223,12 +238,40 @@ kbd {
   color: rgba(0, 0, 0, 0.55);
 }
 
+/* ============ tabs ============ */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 12px 0;
+  flex-shrink: 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  background: var(--faint);
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* ============ top bar ============ */
 .topbar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 12px 8px;
+  padding: 8px 12px 8px;
   flex-shrink: 0;
 }
 
@@ -247,6 +290,13 @@ kbd {
   flex: 1;
   min-width: 0;
   color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: searchfield-cancel-button;
+  cursor: pointer;
 }
 
 .search input::placeholder {
@@ -272,15 +322,6 @@ kbd {
   flex: 1;
   overflow-y: auto;
   padding: 4px 12px 8px;
-}
-
-.list::-webkit-scrollbar {
-  width: 8px;
-}
-
-.list::-webkit-scrollbar-thumb {
-  background: var(--faint);
-  border-radius: 4px;
 }
 
 @keyframes shimmer {
@@ -312,6 +353,45 @@ kbd {
 
 .clip.selected {
   box-shadow: var(--shadow-card), 0 0 0 2px var(--accent);
+}
+
+.clip.checked {
+  background: var(--accent-soft);
+}
+
+.clip-check {
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.clip-save {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--muted);
+  opacity: 0.5;
+  transition: opacity 0.1s ease, color 0.1s ease, background 0.1s ease;
+}
+
+.clip:hover .clip-save,
+.clip-save:focus-visible,
+.clip-save.saved {
+  opacity: 1;
+}
+
+.clip-save:hover {
+  background: var(--faint);
+  color: var(--text);
+}
+
+.clip-save.saved {
+  color: #f5a524;
 }
 
 .clip-time {
@@ -380,6 +460,23 @@ kbd {
 
 :root[data-fullscreen="1"] .titlebar {
   padding-top: 14px;
+}
+
+/* ============ multi-select action bar ============ */
+.select-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-top: 0.5px solid var(--hairline);
+  background: var(--faint);
+}
+
+.select-count {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* ============ status bar ============ */
@@ -515,38 +612,32 @@ kbd {
   margin: 4px 8px;
 }
 
-/* ============ overlays ============ */
-.overlay {
+/* ============ sheets (native <dialog>) ============ */
+dialog.sheet {
   position: fixed;
-  inset: 10px;
-  z-index: 90;
-  background: color-mix(in srgb, var(--bg-solid) 40%, transparent);
-  backdrop-filter: blur(2px);
-  border-radius: var(--radius-panel);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 48px;
-}
-
-.sheet {
-  width: calc(100% - 40px);
-  /* A flex item's automatic minimum size is its content's min-content width,
-     which let long unbreakable strings push the sheet past the panel. */
+  inset: 58px 0 auto;
+  margin: 0 auto;
+  width: calc(100vw - 60px);
   min-width: 0;
-  max-width: calc(100% - 40px);
-  max-height: calc(100% - 80px);
+  max-width: calc(100vw - 60px);
+  max-height: calc(100vh - 100px);
   overflow-y: auto;
+  padding: 14px;
+  border: none;
   border-radius: 14px;
   background: var(--card);
+  color: var(--text);
   box-shadow: var(--shadow-pop);
   animation: pop 0.1s ease-out;
 }
 
-/* ============ shortcuts sheet ============ */
-.sheet {
-  padding: 14px;
+dialog.sheet::backdrop {
+  background: rgba(120, 120, 130, 0.25);
+  background: color-mix(in srgb, var(--bg-solid) 40%, transparent);
+  backdrop-filter: blur(2px);
 }
+
+/* ============ shortcuts sheet ============ */
 
 .sheet-title {
   font-size: 14px;
@@ -611,33 +702,12 @@ kbd {
   gap: 6px;
 }
 
-/* macOS-style popup button: a real <select> with native chrome removed and a
-   chevron overlaid, so the closed control matches the rest of the UI. */
-
-.popup-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 84px;
-  justify-content: space-between;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--faint);
-  border: 0.5px solid var(--hairline);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
+.settings-value select {
+  max-width: 130px;
 }
 
-.popup-btn:hover {
-  background: var(--hairline);
-}
-
-.popup-chev {
-  color: var(--muted);
-  flex-shrink: 0;
-  display: block;
+.entries-input {
+  width: 72px;
 }
 
 .settings-btn {
@@ -648,8 +718,53 @@ kbd {
   font-size: 11px;
 }
 
-.settings-btn:hover {
+.settings-btn:hover:not(:disabled) {
   background: var(--hairline);
+}
+
+.settings-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.settings-btn.danger {
+  color: var(--danger);
+}
+
+.settings-btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.settings-btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.edit-textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 0.5px solid var(--hairline);
+  background: var(--faint);
+  color: var(--text);
+  line-height: 1.45;
+  user-select: text;
+}
+
+.edit-textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .settings-preview {
@@ -667,18 +782,21 @@ kbd {
   text-align: right;
 }
 
-.popup-btn.recording {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-}
-
-/* A full-width settings row that acts as a link/button (e.g. "Edit shortcuts"). */
-
 .settings-note {
   font-size: 11px;
   color: var(--muted);
   padding: 8px 2px 0;
+}
+
+.about-row {
+  align-items: flex-start;
+}
+
+.settings-about {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+  user-select: text;
 }
 
 /* ============ update banner ============ */

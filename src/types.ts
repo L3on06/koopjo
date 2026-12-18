@@ -5,6 +5,8 @@ export interface ClipEntry {
   /** "text" or "image". */
   kind: string;
   createdAt: number;
+  /** Saved entries appear in the Saved tab and are exempt from auto-cleanup. */
+  saved: boolean;
 }
 
 export interface SoundPref {
@@ -33,6 +35,8 @@ export interface AppState {
   clipboardWatchEnabled: boolean;
   /** How many entries the history keeps before the oldest are pruned. */
   clipboardMax: number;
+  /** Auto-delete age for unsaved entries: "never", "day", "week" or "month". */
+  clipboardRetention: string;
 }
 
 export interface MacSetup {

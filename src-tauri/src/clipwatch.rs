@@ -292,9 +292,13 @@ fn store(app: &AppHandle, clip: source::Clip) {
             }
         }
     }
-    // Keep the history bounded: the oldest entries fall off the end.
+    // Keep the history bounded: the oldest unsaved entries fall off the end,
+    // and unsaved entries older than the retention window are removed.
     let max = db::clipboard_max(&conn);
-    let stale = db::prune_clipboard(&conn, max).unwrap_or_default();
+    let mut stale = db::prune_clipboard(&conn, max).unwrap_or_default();
+    if let Some(age) = db::retention_max_age_ms(&conn) {
+        stale.extend(db::prune_by_age(&conn, age).unwrap_or_default());
+    }
     drop(conn);
     for path in stale {
         let _ = std::fs::remove_file(path);

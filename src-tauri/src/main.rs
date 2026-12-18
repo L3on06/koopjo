@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appmenu;
 mod capture;
 mod clipwatch;
 mod commands;
@@ -14,7 +15,7 @@ mod panel;
 mod tray;
 
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 fn main() {
     tauri::Builder::default()
@@ -27,15 +28,27 @@ fn main() {
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .menu(|handle| appmenu::build(handle))
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "settings" | "how-it-works" => {
+                panel::show(app);
+                let _ = app.emit("open-settings", ());
+            }
+            _ => {}
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::image_data,
             commands::copy_text,
             commands::copy_image,
             commands::delete_clip,
+            commands::delete_clips,
+            commands::set_clip_saved,
+            commands::update_clip,
             commands::clear_clipboard,
             commands::set_clipboard_watch,
             commands::set_clipboard_max,
+            commands::set_clipboard_retention,
             commands::set_theme,
             commands::export_clipboard,
             commands::capture_now,
@@ -58,6 +71,14 @@ fn main() {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
             let conn = db::init(&data_dir.join("koopjo.db"))?;
+            // Apply the retention window on launch as well as on new copies.
+            if let Some(age) = db::retention_max_age_ms(&conn) {
+                if let Ok(stale) = db::prune_by_age(&conn, age) {
+                    for p in stale {
+                        let _ = std::fs::remove_file(p);
+                    }
+                }
+            }
             let glass_on = db::get_setting(&conn, "theme").as_deref() == Some("glass");
             let watch = db::clipboard_watch_enabled(&conn);
             app.manage(db::Db(Mutex::new(conn)));
@@ -93,15 +114,6 @@ fn main() {
                 if window.label() == "main" {
                     api.prevent_close();
                     let _ = window.hide();
-                }
-            }
-            // Clicking another app hides the panel behind it, the way a native
-            // Mac panel does — instead of sitting on top of everything forever.
-            tauri::WindowEvent::Focused(false) => {
-                if window.label() == "main" {
-                    if let Some(win) = window.app_handle().get_webview_window("main") {
-                        panel::on_blur(&win);
-                    }
                 }
             }
             _ => {}

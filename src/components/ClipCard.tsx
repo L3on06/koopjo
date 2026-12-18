@@ -15,11 +15,22 @@ export function relativeTime(ms: number): string {
 interface Props {
   entry: ClipEntry;
   selected: boolean;
+  checked: boolean;
   onClick: () => void;
+  onToggleCheck: () => void;
+  onToggleSave: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }
 
-export default function ClipCard({ entry, selected, onClick, onContextMenu }: Props) {
+export default function ClipCard({
+  entry,
+  selected,
+  checked,
+  onClick,
+  onToggleCheck,
+  onToggleSave,
+  onContextMenu,
+}: Props) {
   const isImage = entry.kind === "image";
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -37,12 +48,21 @@ export default function ClipCard({ entry, selected, onClick, onContextMenu }: Pr
 
   return (
     <div
-      className={`clip${selected ? " selected" : ""}`}
+      className={`clip${selected ? " selected" : ""}${checked ? " checked" : ""}`}
       data-clip-id={entry.id}
       onClick={onClick}
       onContextMenu={onContextMenu}
       title="Click to copy back to the clipboard"
     >
+      <input
+        type="checkbox"
+        className="clip-check"
+        checked={checked}
+        aria-label="Select copy"
+        title="Select"
+        onClick={(e) => e.stopPropagation()}
+        onChange={onToggleCheck}
+      />
       <span className="clip-time">{relativeTime(entry.createdAt)}</span>
       {isImage ? (
         failed ? (
@@ -55,6 +75,26 @@ export default function ClipCard({ entry, selected, onClick, onContextMenu }: Pr
       ) : (
         <div className="clip-text">{entry.content}</div>
       )}
+      <button
+        className={`clip-save${entry.saved ? " saved" : ""}`}
+        title={entry.saved ? "Remove from saved" : "Save"}
+        aria-label={entry.saved ? "Remove from saved" : "Save"}
+        aria-pressed={entry.saved}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleSave();
+        }}
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+          <path
+            d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z"
+            fill={entry.saved ? "currentColor" : "none"}
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
     </div>
   );
 }

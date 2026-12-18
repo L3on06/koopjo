@@ -16,6 +16,8 @@ pub struct ClipEntry {
     /// "text" or "image".
     pub kind: String,
     pub created_at: i64,
+    /// Saved entries are exempt from automatic pruning.
+    pub saved: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -31,10 +33,14 @@ pub struct AppState {
     pub clipboard_watch_enabled: bool,
     /// How many entries the history keeps before the oldest are pruned.
     pub clipboard_max: i64,
+    /// Auto-delete age for unsaved entries: "never", "day", "week" or "month".
+    pub clipboard_retention: String,
 }
 
 /// Default number of entries the history keeps.
 pub const DEFAULT_CLIPBOARD_MAX: i64 = 500;
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 pub fn now_ms() -> i64 {
     SystemTime::now()
@@ -52,7 +58,8 @@ pub fn init(path: &Path) -> rusqlite::Result<Connection> {
            id INTEGER PRIMARY KEY AUTOINCREMENT,
            content TEXT NOT NULL,
            kind TEXT NOT NULL DEFAULT 'text',
-           created_at INTEGER NOT NULL
+           created_at INTEGER NOT NULL,
+           saved INTEGER NOT NULL DEFAULT 0
          );
          CREATE INDEX IF NOT EXISTS idx_clipboard_created ON clipboard(created_at);
          CREATE TABLE IF NOT EXISTS settings(
@@ -60,6 +67,18 @@ pub fn init(path: &Path) -> rusqlite::Result<Connection> {
            value TEXT NOT NULL
          );",
     )?;
+    // Older databases predate the `saved` column; add it in place.
+    let has_saved = conn
+        .prepare("PRAGMA table_info(clipboard)")?
+        .query_map([], |r| r.get::<_, String>(1))?
+        .filter_map(Result::ok)
+        .any(|name| name == "saved");
+    if !has_saved {
+        conn.execute(
+            "ALTER TABLE clipboard ADD COLUMN saved INTEGER NOT NULL DEFAULT 0",
+            [],
+        )?;
+    }
     import_legacy_items(&conn);
     Ok(conn)
 }
@@ -137,10 +156,30 @@ pub fn clipboard_max(conn: &Connection) -> i64 {
         .unwrap_or(DEFAULT_CLIPBOARD_MAX)
 }
 
+/// How long unsaved entries survive: "never", "day", "week" (default) or "month".
+pub fn clipboard_retention(conn: &Connection) -> String {
+    match get_setting(conn, "clipboard_retention").as_deref() {
+        Some("never") => "never".into(),
+        Some("day") => "day".into(),
+        Some("month") => "month".into(),
+        _ => "week".into(),
+    }
+}
+
+/// Maximum age in milliseconds for unsaved entries, or None when disabled.
+pub fn retention_max_age_ms(conn: &Connection) -> Option<i64> {
+    match clipboard_retention(conn).as_str() {
+        "day" => Some(DAY_MS),
+        "week" => Some(7 * DAY_MS),
+        "month" => Some(30 * DAY_MS),
+        _ => None,
+    }
+}
+
 /// The history, newest first.
 pub fn list_clipboard(conn: &Connection) -> rusqlite::Result<Vec<ClipEntry>> {
     let mut stmt = conn.prepare(
-        "SELECT id, content, kind, created_at FROM clipboard ORDER BY id DESC",
+        "SELECT id, content, kind, created_at, saved FROM clipboard ORDER BY id DESC",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok(ClipEntry {
@@ -148,6 +187,7 @@ pub fn list_clipboard(conn: &Connection) -> rusqlite::Result<Vec<ClipEntry>> {
             content: r.get(1)?,
             kind: r.get(2)?,
             created_at: r.get(3)?,
+            saved: r.get::<_, i64>(4)? != 0,
         })
     })?;
     rows.collect()
@@ -198,6 +238,36 @@ pub fn delete_clip(conn: &Connection, id: i64) -> rusqlite::Result<Option<String
     Ok(path)
 }
 
+/// Save or unsave one entry.
+pub fn set_clip_saved(conn: &Connection, id: i64, saved: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE clipboard SET saved = ?1 WHERE id = ?2",
+        params![if saved { 1 } else { 0 }, id],
+    )?;
+    Ok(())
+}
+
+/// Replace the text of a text entry. Returns false if the entry is missing or
+/// is an image (images have no editable text).
+pub fn update_clip_text(conn: &Connection, id: i64, content: &str) -> rusqlite::Result<bool> {
+    let rows = conn.execute(
+        "UPDATE clipboard SET content = ?1 WHERE id = ?2 AND kind = 'text'",
+        params![content, id],
+    )?;
+    Ok(rows > 0)
+}
+
+/// Delete several entries. Returns the paths of the image files that were removed.
+pub fn delete_clips(conn: &Connection, ids: &[i64]) -> rusqlite::Result<Vec<String>> {
+    let mut paths = Vec::new();
+    for &id in ids {
+        if let Some(p) = delete_clip(conn, id)? {
+            paths.push(p);
+        }
+    }
+    Ok(paths)
+}
+
 /// Delete every entry. Returns the paths of the image files that were removed.
 pub fn clear_clipboard(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut paths: Vec<String> = Vec::new();
@@ -210,17 +280,38 @@ pub fn clear_clipboard(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     Ok(paths)
 }
 
-/// Drop the oldest entries so at most `max` remain. Returns the paths of the
-/// image files that were removed.
+/// Drop the oldest unsaved entries so at most `max` unsaved ones remain.
+/// Saved entries never count toward the cap. Returns the paths of the image
+/// files that were removed.
 pub fn prune_clipboard(conn: &Connection, max: i64) -> rusqlite::Result<Vec<String>> {
     let mut paths: Vec<String> = Vec::new();
     let stale: Vec<i64> = {
         let mut stmt = conn.prepare(
-            "SELECT id FROM clipboard WHERE id NOT IN (
-               SELECT id FROM clipboard ORDER BY id DESC LIMIT ?1
+            "SELECT id FROM clipboard WHERE saved = 0 AND id NOT IN (
+               SELECT id FROM clipboard WHERE saved = 0 ORDER BY id DESC LIMIT ?1
              )",
         )?;
         let rows = stmt.query_map(params![max], |r| r.get::<_, i64>(0))?;
+        rows.flatten().collect()
+    };
+    for id in stale {
+        if let Some(p) = delete_clip(conn, id)? {
+            paths.push(p);
+        }
+    }
+    Ok(paths)
+}
+
+/// Delete unsaved entries older than `max_age_ms`. Returns the paths of the
+/// image files that were removed.
+pub fn prune_by_age(conn: &Connection, max_age_ms: i64) -> rusqlite::Result<Vec<String>> {
+    let cutoff = now_ms() - max_age_ms;
+    let mut paths: Vec<String> = Vec::new();
+    let stale: Vec<i64> = {
+        let mut stmt = conn.prepare(
+            "SELECT id FROM clipboard WHERE saved = 0 AND created_at < ?1",
+        )?;
+        let rows = stmt.query_map(params![cutoff], |r| r.get::<_, i64>(0))?;
         rows.flatten().collect()
     };
     for id in stale {
@@ -242,5 +333,6 @@ pub fn get_state(conn: &Connection) -> rusqlite::Result<AppState> {
         last_update_check: get_setting(conn, "update_last_check").unwrap_or_default(),
         clipboard_watch_enabled: clipboard_watch_enabled(conn),
         clipboard_max: clipboard_max(conn),
+        clipboard_retention: clipboard_retention(conn),
     })
 }

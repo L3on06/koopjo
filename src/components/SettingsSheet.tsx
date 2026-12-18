@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../store";
 import { BUILTIN_CHOICES, preview, reloadSoundPrefs, resolveUrl } from "../sounds";
 import type { AppState, MacSetup, SoundPrefs } from "../types";
-import ContextMenu from "./ContextMenu";
 import MacSetupSheet from "./MacSetupSheet";
+import Sheet from "./Sheet";
 
 const MAX_CUSTOM_BYTES = 1_500_000;
 const MIN_ENTRIES = 50;
@@ -14,9 +14,9 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [prefs, setPrefs] = useState<SoundPrefs | null>(null);
   const [state, setState] = useState<AppState | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [popup, setPopup] = useState<{ x: number; y: number } | null>(null);
   const [macSetup, setMacSetup] = useState<MacSetup | null>(null);
   const [showMacSetup, setShowMacSetup] = useState(false);
+  const [maxDraft, setMaxDraft] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -24,17 +24,6 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
     api.getState().then(setState).catch(() => {});
     api.macSetupState().then(setMacSetup).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
 
   const refreshSounds = async () => {
     setPrefs(await api.getSoundPrefs());
@@ -69,6 +58,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   };
 
   const watching = state?.clipboardWatchEnabled ?? true;
+  const updatesOn = state?.updateCheckEnabled !== false;
   const max = state?.clipboardMax ?? 500;
 
   const setMax = async (next: number) => {
@@ -77,214 +67,251 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
     setState(await api.getState());
   };
 
+  const commitMax = async (draft: string | null) => {
+    if (draft === null) return;
+    setMaxDraft(null);
+    const next = Number(draft);
+    if (!Number.isFinite(next)) return;
+    await setMax(next);
+  };
+
   if (showMacSetup && macSetup) {
     return <MacSetupSheet setup={macSetup} onClose={() => setShowMacSetup(false)} />;
   }
 
   return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="sheet" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="sheet-title">Settings</div>
+    <Sheet title="Settings" onClose={onClose}>
+      {/* Clipboard */}
+      <div className="settings-section-title">Clipboard</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <label className="settings-label" htmlFor="watch-clipboard">
+            Watch the clipboard
+          </label>
+          <span className="settings-value">
+            <input
+              id="watch-clipboard"
+              type="checkbox"
+              checked={watching}
+              onChange={async (e) => {
+                await api.setClipboardWatch(e.target.checked);
+                setState(await api.getState());
+              }}
+            />
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <label className="settings-label" htmlFor="keep-entries">
+            Keep entries
+          </label>
+          <span className="settings-value">
+            <input
+              id="keep-entries"
+              className="entries-input"
+              type="number"
+              min={MIN_ENTRIES}
+              max={MAX_ENTRIES}
+              step={STEP}
+              value={maxDraft ?? String(max)}
+              onChange={(e) => setMaxDraft(e.target.value)}
+              onBlur={() => commitMax(maxDraft)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+            />
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <label className="settings-label" htmlFor="retention">
+            Auto-delete old copies
+          </label>
+          <span className="settings-value">
+            <select
+              id="retention"
+              value={state?.clipboardRetention ?? "week"}
+              onChange={async (e) => {
+                await api.setClipboardRetention(e.target.value);
+                setState(await api.getState());
+              }}
+            >
+              <option value="never">Never</option>
+              <option value="day">After 1 day</option>
+              <option value="week">After 1 week (default)</option>
+              <option value="month">After 1 month</option>
+            </select>
+          </span>
+        </div>
+      </div>
+      <div className="settings-note">Saved copies are kept until you delete them.</div>
 
-        {/* Clipboard */}
-        <div className="settings-section-title">Clipboard</div>
+      {/* Sound */}
+      <div className="settings-section-title">Sound</div>
+      {!prefs && <div className="settings-note">Loading…</div>}
+      {prefs && (
         <div className="settings-card">
           <div className="settings-row">
-            <span className="settings-label">Watch the clipboard</span>
+            <label className="settings-label" htmlFor="sound-choice">
+              New copy
+            </label>
             <span className="settings-value">
-              <button
-                className="settings-btn"
-                onClick={async () => {
-                  await api.setClipboardWatch(!watching);
-                  setState(await api.getState());
-                }}
+              {prefs.capture.choice === "custom" && (
+                <button
+                  className="settings-btn"
+                  onClick={() => fileInput.current?.click()}
+                  title="Choose a sound file"
+                >
+                  File…
+                </button>
+              )}
+              <select
+                id="sound-choice"
+                value={prefs.capture.choice ?? "none"}
+                onChange={(e) => setChoice(e.target.value)}
               >
-                {watching ? "On" : "Off"}
-              </button>
-            </span>
-          </div>
-          <div className="settings-div" />
-          <div className="settings-row">
-            <span className="settings-label">Keep entries</span>
-            <span className="settings-value">
-              <button className="settings-btn" onClick={() => setMax(max - STEP)}>
-                −
-              </button>
-              <span className="settings-path">{max}</span>
-              <button className="settings-btn" onClick={() => setMax(max + STEP)}>
-                +
+                {BUILTIN_CHOICES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="settings-btn settings-preview"
+                title="Preview"
+                onClick={() => preview(resolveUrl(prefs.capture), prefs.volume)}
+              >
+                ▶
               </button>
             </span>
           </div>
         </div>
+      )}
 
-        {/* Sound */}
-        <div className="settings-section-title">Sound</div>
-        {!prefs && <div className="settings-note">Loading…</div>}
-        {prefs && (
-          <div className="settings-card">
+      {/* History */}
+      <div className="settings-section-title">History</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <span className="settings-label">Export to Markdown</span>
+          <span className="settings-value">
+            <button
+              className="settings-btn"
+              onClick={async () => {
+                const path = await api.exportClipboard();
+                setNote(`Exported → ${path}`);
+              }}
+            >
+              Export…
+            </button>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <span className="settings-label">Clear history</span>
+          <span className="settings-value">
+            <button
+              className="settings-btn"
+              onClick={async () => {
+                await api.clearClipboard();
+                setState(await api.getState());
+                setNote("History cleared.");
+              }}
+            >
+              Clear…
+            </button>
+          </span>
+        </div>
+      </div>
+
+      {/* Updates */}
+      <div className="settings-section-title">Updates</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <label className="settings-label" htmlFor="check-updates">
+            Check for updates
+          </label>
+          <span className="settings-value">
+            <input
+              id="check-updates"
+              type="checkbox"
+              checked={updatesOn}
+              onChange={async (e) => {
+                await api.setUpdateCheckEnabled(e.target.checked);
+                setState(await api.getState());
+              }}
+            />
+          </span>
+        </div>
+      </div>
+
+      {/* Keyboard */}
+      <div className="settings-section-title">Keyboard</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <span className="settings-label">Show Koopjo</span>
+          <span className="settings-value">
+            <span className="settings-path">Right Shift ×2</span>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <span className="settings-label">Copy the selection</span>
+          <span className="settings-value">
+            <span className="settings-path">Left Shift ×2</span>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <span className="settings-label">Search / copy / delete</span>
+          <span className="settings-value">
+            <span className="settings-path">/ · ↵ · Del</span>
+          </span>
+        </div>
+        {macSetup?.applicable && (
+          <>
+            <div className="settings-div" />
             <div className="settings-row">
-              <span className="settings-label">New copy</span>
+              <span className="settings-label">Double-shift setup</span>
               <span className="settings-value">
-                {prefs.capture.choice === "custom" && (
-                  <button
-                    className="settings-btn"
-                    onClick={() => fileInput.current?.click()}
-                    title="Choose a sound file"
-                  >
-                    File…
-                  </button>
-                )}
-                <button
-                  className="settings-btn settings-preview"
-                  title="Preview"
-                  onClick={() => preview(resolveUrl(prefs.capture), prefs.volume)}
-                >
-                  ▶
-                </button>
-                <button
-                  className="popup-btn"
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    if (popup) {
-                      setPopup(null);
-                      return;
-                    }
-                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setPopup({ x: r.right - 150, y: r.bottom + 4 });
-                  }}
-                >
-                  {BUILTIN_CHOICES.find((c) => c.id === (prefs.capture.choice ?? "none"))?.label ??
-                    "None"}
-                  <svg className="popup-chev" viewBox="0 0 10 6" width="9" height="6" aria-hidden>
-                    <path
-                      d="M1 1 L5 5 L9 1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                <button className="settings-btn" onClick={() => setShowMacSetup(true)}>
+                  {macSetup.tapRunning ? "Working" : "Set up…"}
                 </button>
               </span>
             </div>
-          </div>
-        )}
-
-        {/* History */}
-        <div className="settings-section-title">History</div>
-        <div className="settings-card">
-          <div className="settings-row">
-            <span className="settings-label">Export to Markdown</span>
-            <span className="settings-value">
-              <button
-                className="settings-btn"
-                onClick={async () => {
-                  const path = await api.exportClipboard();
-                  setNote(`Exported → ${path}`);
-                }}
-              >
-                Export…
-              </button>
-            </span>
-          </div>
-          <div className="settings-div" />
-          <div className="settings-row">
-            <span className="settings-label">Clear history</span>
-            <span className="settings-value">
-              <button
-                className="settings-btn"
-                onClick={async () => {
-                  await api.clearClipboard();
-                  setState(await api.getState());
-                  setNote("History cleared.");
-                }}
-              >
-                Clear…
-              </button>
-            </span>
-          </div>
-        </div>
-
-        {/* Updates */}
-        <div className="settings-section-title">Updates</div>
-        <div className="settings-card">
-          <div className="settings-row">
-            <span className="settings-label">Check for updates</span>
-            <span className="settings-value">
-              <button
-                className="settings-btn"
-                onClick={async () => {
-                  await api.setUpdateCheckEnabled(!(state?.updateCheckEnabled ?? true));
-                  setState(await api.getState());
-                }}
-              >
-                {state?.updateCheckEnabled === false ? "Off" : "On"}
-              </button>
-            </span>
-          </div>
-        </div>
-
-        {/* Keyboard */}
-        <div className="settings-section-title">Keyboard</div>
-        <div className="settings-card">
-          <div className="settings-row">
-            <span className="settings-label">Show Koopjo</span>
-            <span className="settings-value">
-              <span className="settings-path">Right Shift ×2</span>
-            </span>
-          </div>
-          <div className="settings-div" />
-          <div className="settings-row">
-            <span className="settings-label">Copy the selection</span>
-            <span className="settings-value">
-              <span className="settings-path">Left Shift ×2</span>
-            </span>
-          </div>
-          <div className="settings-div" />
-          <div className="settings-row">
-            <span className="settings-label">Search / copy / delete</span>
-            <span className="settings-value">
-              <span className="settings-path">/ · ↵ · Del</span>
-            </span>
-          </div>
-          {macSetup?.applicable && (
-            <>
-              <div className="settings-div" />
-              <div className="settings-row">
-                <span className="settings-label">Double-shift setup</span>
-                <span className="settings-value">
-                  <button className="settings-btn" onClick={() => setShowMacSetup(true)}>
-                    {macSetup.tapRunning ? "Working" : "Set up…"}
-                  </button>
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-
-        {note && <div className="settings-note">{note}</div>}
-
-        <input
-          ref={fileInput}
-          type="file"
-          accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
-          style={{ display: "none" }}
-          onChange={onFile}
-        />
-        {popup && (
-          <ContextMenu
-            x={popup.x}
-            y={popup.y}
-            entries={BUILTIN_CHOICES.map((c) => ({
-              label: c.label,
-              onClick: () => setChoice(c.id),
-            }))}
-            onClose={() => setPopup(null)}
-          />
+          </>
         )}
       </div>
-    </div>
+
+      {/* About */}
+      <div className="settings-section-title">About</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <span className="settings-label">Version</span>
+          <span className="settings-value">
+            <span className="settings-path">{state?.appVersion ?? ""}</span>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row about-row">
+          <p className="settings-about">
+            Koopjo watches your clipboard and keeps a local history of everything you copy. Click
+            an entry to put it back on the clipboard, or use its checkbox to select several copies
+            and edit or delete them. The star saves a copy to the Saved tab; saved copies are kept
+            until you delete them and are never auto-deleted. Unsaved copies older than your
+            auto-delete setting are removed automatically. Everything stays on this Mac.
+          </p>
+        </div>
+      </div>
+
+      {note && <div className="settings-note">{note}</div>}
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac"
+        style={{ display: "none" }}
+        onChange={onFile}
+      />
+    </Sheet>
   );
 }

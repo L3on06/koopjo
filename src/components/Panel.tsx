@@ -5,6 +5,7 @@ import { api, useAppState, useMacSetup } from "../store";
 import type { ClipEntry } from "../types";
 import ClipCard from "./ClipCard";
 import ContextMenu, { MenuEntry } from "./ContextMenu";
+import EditClipSheet from "./EditClipSheet";
 import MacSetupSheet from "./MacSetupSheet";
 import SettingsSheet from "./SettingsSheet";
 import { runUpdateCheck } from "../update";
@@ -19,7 +20,10 @@ export default function Panel() {
   // Only meaningful on macOS, where the double-shift listener needs a permission.
   const needsSetup = !!macSetup && macSetup.applicable && !macSetup.tapRunning;
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"all" | "saved">("all");
   const [index, setIndex] = useState(-1);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [editing, setEditing] = useState<ClipEntry | null>(null);
   const [appMenu, setAppMenu] = useState<{ x: number; y: number } | null>(null);
   const [itemMenu, setItemMenu] = useState<{ x: number; y: number; id: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -56,6 +60,7 @@ export default function Panel() {
     const unlisteners: (() => void)[] = [];
     listen("panel-shown", () => focusSearch()).then((f) => unlisteners.push(f));
     listen("clip-added", () => play()).then((f) => unlisteners.push(f));
+    listen("open-settings", () => setShowSettings(true)).then((f) => unlisteners.push(f));
     return () => unlisteners.forEach((f) => f());
   }, [focusSearch]);
 
@@ -80,10 +85,16 @@ export default function Panel() {
 
   const entries = state?.clipboard ?? [];
   const q = query.trim().toLowerCase();
-  const shown = useMemo(
-    () => (q ? entries.filter((e) => e.content.toLowerCase().includes(q)) : entries),
-    [entries, q],
+  const tabEntries = useMemo(
+    () => (tab === "saved" ? entries.filter((e) => e.saved) : entries),
+    [entries, tab],
   );
+  const shown = useMemo(
+    () => (q ? tabEntries.filter((e) => e.content.toLowerCase().includes(q)) : tabEntries),
+    [tabEntries, q],
+  );
+  const selectedEntries = entries.filter((e) => selectedIds.has(e.id));
+  const canEdit = selectedEntries.length === 1 && selectedEntries[0].kind === "text";
   const watching = state?.clipboardWatchEnabled ?? true;
 
   // Copy a history entry back onto the system clipboard.
@@ -134,10 +145,63 @@ export default function Panel() {
     async (entry: ClipEntry) => {
       await api.deleteClip(entry.id);
       setIndex(-1);
+      setSelectedIds((prev) => {
+        if (!prev.has(entry.id)) return prev;
+        const next = new Set(prev);
+        next.delete(entry.id);
+        return next;
+      });
       refresh();
     },
     [refresh],
   );
+
+  const toggleSelect = useCallback((id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleSave = useCallback(
+    async (entry: ClipEntry) => {
+      await api.setClipSaved(entry.id, !entry.saved);
+      refresh();
+      flashToast(entry.saved ? "Removed from saved" : "Saved");
+    },
+    [refresh, flashToast],
+  );
+
+  const deleteSelected = useCallback(async () => {
+    if (selectedEntries.length === 0) return;
+    await api.deleteClips(selectedEntries.map((e) => e.id));
+    setSelectedIds(new Set());
+    setIndex(-1);
+    refresh();
+    flashToast(selectedEntries.length === 1 ? "Copy deleted" : "Copies deleted");
+  }, [selectedEntries, refresh, flashToast]);
+
+  const switchTab = useCallback((next: "all" | "saved") => {
+    setTab(next);
+    setIndex(-1);
+    setSelectedIds(new Set());
+  }, []);
+
+  const allShownSelected = shown.length > 0 && shown.every((e) => selectedIds.has(e.id));
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allShownSelected) {
+        shown.forEach((e) => next.delete(e.id));
+      } else {
+        shown.forEach((e) => next.add(e.id));
+      }
+      return next;
+    });
+  }, [shown, allShownSelected]);
 
   // Global keyboard handling: the history is navigated and copied without
   // leaving the keyboard.
@@ -148,7 +212,7 @@ export default function Panel() {
       const mod = e.metaKey || e.ctrlKey;
 
       if (e.key === "Escape") {
-        if (showSettings || showMacSetup || appMenu || itemMenu) return; // overlays close themselves
+        if (showSettings || showMacSetup || editing || appMenu || itemMenu) return; // overlays close themselves
         if (query) {
           setQuery("");
           return;
@@ -203,6 +267,7 @@ export default function Panel() {
     itemMenu,
     showSettings,
     showMacSetup,
+    editing,
     copyEntry,
     deleteEntry,
     focusSearch,
@@ -285,6 +350,15 @@ export default function Panel() {
   const itemMenuEntry = (entry: ClipEntry): MenuEntry[] => [
     { label: "Copy", kbd: `${MOD} ↵`, onClick: () => copyEntry(entry) },
     {
+      label: entry.saved ? "Remove from saved" : "Save",
+      onClick: () => toggleSave(entry),
+    },
+    {
+      label: "Edit…",
+      disabled: entry.kind !== "text",
+      onClick: () => setEditing(entry),
+    },
+    {
       label: "Delete",
       kbd: "Del",
       danger: true,
@@ -347,6 +421,25 @@ export default function Panel() {
         <div className="title">Koopjo</div>
       </div>
 
+      <div className="tabs" role="tablist" aria-label="History filter">
+        <button
+          role="tab"
+          aria-selected={tab === "all"}
+          className={`tab${tab === "all" ? " active" : ""}`}
+          onClick={() => switchTab("all")}
+        >
+          All
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === "saved"}
+          className={`tab${tab === "saved" ? " active" : ""}`}
+          onClick={() => switchTab("saved")}
+        >
+          Saved
+        </button>
+      </div>
+
       <div className="topbar" data-tauri-drag-region>
         <div className="search">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>
@@ -355,6 +448,7 @@ export default function Panel() {
           </svg>
           <input
             ref={searchRef}
+            type="search"
             placeholder="Search clipboard"
             value={query}
             onChange={(e) => {
@@ -393,13 +487,21 @@ export default function Panel() {
       <div className="list" ref={listRef}>
         {shown.length === 0 ? (
           <div className="empty">
-            <div className="empty-title">{query ? "No matches" : "Nothing copied yet"}</div>
+            <div className="empty-title">
+              {query
+                ? "No matches"
+                : tab === "saved"
+                  ? "Nothing saved yet"
+                  : "Nothing copied yet"}
+            </div>
             <div className="empty-sub">
               {query
                 ? `Nothing in the history matches “${query}”.`
-                : "Copy anything on your Mac and it lands here — click an entry to copy it back."}
+                : tab === "saved"
+                  ? "Click the star on a copy to keep it here. Saved copies are never deleted automatically."
+                  : "Copy anything on your Mac and it lands here — click an entry to copy it back."}
             </div>
-            {!query && (
+            {!query && tab === "all" && (
               <div className="empty-rows">
                 <div className="empty-row">
                   <span>Show Koopjo</span>
@@ -427,7 +529,10 @@ export default function Panel() {
               key={entry.id}
               entry={entry}
               selected={i === index}
+              checked={selectedIds.has(entry.id)}
               onClick={() => copyEntry(entry)}
+              onToggleCheck={() => toggleSelect(entry.id)}
+              onToggleSave={() => toggleSave(entry)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setIndex(i);
@@ -437,6 +542,29 @@ export default function Panel() {
           ))
         )}
       </div>
+
+      {selectedEntries.length > 0 && (
+        <div className="select-bar">
+          <span className="select-count">{selectedEntries.length} selected</span>
+          <button className="settings-btn" onClick={toggleSelectAll}>
+            {allShownSelected ? "Deselect all" : "Select all"}
+          </button>
+          <button
+            className="settings-btn"
+            disabled={!canEdit}
+            title={canEdit ? "Edit copy" : "Select one text copy to edit"}
+            onClick={() => canEdit && setEditing(selectedEntries[0])}
+          >
+            Edit
+          </button>
+          <button className="settings-btn danger" onClick={deleteSelected}>
+            Delete
+          </button>
+          <button className="settings-btn" onClick={() => setSelectedIds(new Set())}>
+            Cancel
+          </button>
+        </div>
+      )}
 
       <div className="statusbar">
         <span className={`watch-dot${watching ? " on" : ""}`} />
@@ -483,6 +611,18 @@ export default function Panel() {
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
       {showMacSetup && macSetup && (
         <MacSetupSheet setup={macSetup} onClose={() => setShowMacSetup(false)} />
+      )}
+      {editing && (
+        <EditClipSheet
+          key={editing.id}
+          id={editing.id}
+          initial={editing.content}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            refresh();
+            flashToast("Changes saved");
+          }}
+        />
       )}
     </div>
   );
