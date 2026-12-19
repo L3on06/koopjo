@@ -15,6 +15,8 @@ pub fn enter(app: &AppHandle, win: &WebviewWindow) {
             return;
         }
     }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
     let _ = win.set_fullscreen(true);
 }
 
@@ -26,6 +28,8 @@ pub fn leave(app: &AppHandle, win: &WebviewWindow) {
             return;
         }
     }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
     let _ = win.set_fullscreen(false);
     let _ = win.set_size(tauri::LogicalSize::new(380.0, 600.0));
     crate::panel::position(win);

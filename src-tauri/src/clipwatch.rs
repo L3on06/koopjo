@@ -282,6 +282,7 @@ fn store(app: &AppHandle, clip: source::Clip) {
                 return;
             }
         }
+        #[cfg(target_os = "macos")]
         source::Clip::Image(bytes) => {
             let Some(path) = write_image(app, &bytes) else {
                 return;
@@ -316,6 +317,7 @@ fn store(app: &AppHandle, clip: source::Clip) {
 }
 
 /// Store clipboard image bytes under the app's images folder.
+#[cfg(target_os = "macos")]
 fn write_image(app: &AppHandle, bytes: &[u8]) -> Option<std::path::PathBuf> {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let dir = app.path().app_data_dir().ok()?.join("images");

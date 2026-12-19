@@ -125,10 +125,11 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while building Koopjo")
-        .run(|app, event| {
+        .run(|_app, _event| {
             // Clicking the Dock icon brings the panel back.
-            if let tauri::RunEvent::Reopen { .. } = event {
-                panel::show(app);
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                panel::show(_app);
             }
         });
 }
