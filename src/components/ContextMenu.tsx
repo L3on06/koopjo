@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 import { useEffect, useRef } from "react";
 
 export interface MenuEntry {

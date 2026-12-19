@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Update } from "@tauri-apps/plugin-updater";

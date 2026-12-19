@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 use std::time::Duration;
 #[cfg(not(target_os = "macos"))]
 use std::time::Instant;

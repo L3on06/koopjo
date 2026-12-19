@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager};

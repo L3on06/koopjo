@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 
 /// On Windows, hiding an always-on-top window does not reliably hand focus

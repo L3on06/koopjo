@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 import { api } from "./store";
 import { BUILTIN } from "./sounds-builtin";
 import type { SoundPref, SoundPrefs } from "./types";

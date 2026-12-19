@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 import { useState } from "react";
 import { api } from "../store";
 import type { MacSetup } from "../types";

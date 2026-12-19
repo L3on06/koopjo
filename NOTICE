@@ -1,0 +1,93 @@
+Koopjo
+Copyright 2026 Koopjo contributors
+
+Attribution
+-----------
+Koopjo is a derivative work based on Cooper:
+  https://github.com/TouchMyBar/cooper
+  Copyright 2026 Cooper contributors
+
+Cooper is licensed under the Apache License, Version 2.0. The original
+Cooper LICENSE is preserved verbatim in the LICENSE file. The original
+project did not include a separate NOTICE file.
+
+Modifications
+-------------
+Koopjo contributors modified the original Cooper source, documentation,
+assets, and build configuration to create Koopjo, a focused clipboard
+history application. Notable changes include:
+
+- Replaced the notes, sections, branches, tags, and drawing workflow with a
+  passive clipboard watcher and searchable clipboard history.
+- Added image thumbnails, saved entries, multi-select edit/delete, automatic
+  retention, deduplication, in-app auto-update, and a "What's new" notice.
+- Updated the macOS window chrome, app menu, tray behaviour, and settings.
+- Replaced the Cooper branding, icons, colours, bundle identifier, database
+  filename, documentation, and release metadata with Koopjo branding.
+- Updated dependencies, CI, and packaging, including bundling the LICENSE
+  and NOTICE files with the application.
+
+Files modified from Cooper:
+  .github/workflows/build.yml
+  CLAUDE.md
+  README.md
+  app-icon.png
+  docs/screenshot-dark.png
+  index.html
+  package-lock.json
+  package.json
+  src-tauri/Cargo.lock
+  src-tauri/Cargo.toml
+  src-tauri/capabilities/default.json
+  src-tauri/icons/** (icon assets regenerated)
+  src-tauri/src/capture.rs
+  src-tauri/src/commands.rs
+  src-tauri/src/db.rs
+  src-tauri/src/glass.rs
+  src-tauri/src/mac_setup.rs
+  src-tauri/src/mac_tap.rs
+  src-tauri/src/main.rs
+  src-tauri/src/panel.rs
+  src-tauri/src/tray.rs
+  src-tauri/tauri.conf.json
+  src/App.tsx
+  src/components/ContextMenu.tsx
+  src/components/MacSetupSheet.tsx
+  src/components/Panel.tsx
+  src/components/SettingsSheet.tsx
+  src/sounds.ts
+  src/store.ts
+  src/styles.css
+  src/types.ts
+  src/update.ts
+
+Files added by Koopjo:
+  NOTICE
+  docs/screenshot-glass.png
+  scripts/gen-icon.py
+  src-tauri/src/appmenu.rs
+  src-tauri/src/clipwatch.rs
+  src-tauri/src/fullscreen.rs
+  src/components/ClipCard.tsx
+  src/components/EditClipSheet.tsx
+  src/components/Sheet.tsx
+  src/components/WhatsNewSheet.tsx
+
+Files removed from Cooper:
+  docs/screenshot-draw.png
+  docs/screenshot-filter.png
+  docs/screenshot-menu.png
+  docs/screenshot-tagging.png
+  docs/screenshot-tags.png
+  src/components/BranchPanel.tsx
+  src/components/DrawWindow.tsx
+  src/components/Editor.tsx
+  src/components/ItemCard.tsx
+  src/components/SectionSwitcher.tsx
+  src/components/ShortcutsEditor.tsx
+  src/components/ShortcutsSheet.tsx
+  src/components/TagsEditor.tsx
+  src/draw/shapes.ts
+  src/keybinds.ts
+  src/markdown.tsx
+  src/tags.ts

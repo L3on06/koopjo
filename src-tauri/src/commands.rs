@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{clipwatch, db, fullscreen, glass, panel};

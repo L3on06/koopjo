@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 /// Toggle the "liquid glass" backdrop on a window, using the cheapest

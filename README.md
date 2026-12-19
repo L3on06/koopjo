@@ -1,3 +1,5 @@
+<!-- Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors. -->
+
 # Koopjo
 
 **Your clipboard, as a history you can copy from.**
@@ -110,6 +112,15 @@ xattr -dr com.apple.quarantine /Applications/Koopjo.app
 open -a /Applications/Koopjo.app
 ```
 
+## Attribution
+
+Koopjo is a derivative work based on [Cooper](https://github.com/TouchMyBar/cooper)
+by TouchMyBar contributors, used under the [Apache License 2.0](LICENSE).
+Cooper's original copyright and license notices are preserved in
+[LICENSE](LICENSE), and the changes made by Koopjo are documented in
+[NOTICE](NOTICE).
+
 ## License
 
-[Apache-2.0](LICENSE) — fork it, ship it, build on it.
+[Apache-2.0](LICENSE) — fork it, ship it, build on it. See [NOTICE](NOTICE) for
+attribution and modification details.

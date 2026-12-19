@@ -1,3 +1,4 @@
+# Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 name: Build
 
 on:
@@ -67,3 +68,22 @@ jobs:
           releaseDraft: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
+
+  license-files:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload LICENSE and NOTICE to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(node -p "require('./package.json').version")"
+          fi
+          gh release upload "$tag" LICENSE NOTICE --clobber

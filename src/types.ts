@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 export interface ClipEntry {
   id: number;
   /** The copied text, or — for images — the absolute file path. */

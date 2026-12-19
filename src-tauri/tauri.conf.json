@@ -55,6 +55,12 @@
       "icons/icon.ico"
     ],
     "category": "Productivity",
+    "licenseFile": "../LICENSE",
+    "copyright": "Copyright 2026 Koopjo contributors. Based on Cooper, Copyright 2026 Cooper contributors.",
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../NOTICE": "NOTICE"
+    },
     "shortDescription": "Your clipboard, kept as a history you can copy from.",
     "longDescription": "Koopjo watches your clipboard and keeps everything you copy in a searchable history. Copy anything, then jump back to it later and put it on the clipboard again. Local and private \u2014 no sync, no account.",
     "macOS": {

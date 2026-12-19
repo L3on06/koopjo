@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 import { useEffect, useRef, useState } from "react";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { api } from "../store";
@@ -366,6 +367,44 @@ export default function SettingsSheet({
             and edit or delete them. The star saves a copy to the Saved tab; saved copies are kept
             until you delete them and are never auto-deleted. Unsaved copies older than your
             auto-delete setting are removed automatically. Everything stays on this Mac.
+          </p>
+        </div>
+      </div>
+
+      {/* Open Source Licenses */}
+      <div className="settings-section-title">Open Source Licenses</div>
+      <div className="settings-card">
+        <div className="settings-row">
+          <span className="settings-label">Original project</span>
+          <span className="settings-value">
+            <button
+              className="settings-btn"
+              title="Open the original Cooper repository"
+              onClick={() => api.openUrl("https://github.com/TouchMyBar/cooper")}
+            >
+              Cooper on GitHub
+            </button>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <span className="settings-label">License</span>
+          <span className="settings-value">
+            <button
+              className="settings-btn"
+              title="Open the Apache License 2.0"
+              onClick={() => api.openUrl("https://www.apache.org/licenses/LICENSE-2.0")}
+            >
+              Apache 2.0
+            </button>
+          </span>
+        </div>
+        <div className="settings-div" />
+        <div className="settings-row about-row">
+          <p className="settings-about">
+            Koopjo is a derivative work based on Cooper (TouchMyBar/cooper), licensed under the
+            Apache License, Version 2.0. The LICENSE and NOTICE files included with Koopjo contain
+            the full license and attribution details.
           </p>
         </div>
       </div>

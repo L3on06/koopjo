@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 //! Double-shift listener for macOS, built on a listen-only `CGEventTap`.
 //!
 //! rdev is unusable here: it decodes characters off the main thread via the

@@ -1,3 +1,4 @@
+// Modified from Cooper (https://github.com/TouchMyBar/cooper) by Koopjo contributors.
 //! Works out why double-shift isn't working yet, so the UI can give the user
 //! the one instruction that actually applies to them.
 //!
