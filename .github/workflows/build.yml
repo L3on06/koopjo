@@ -54,16 +54,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
-      - name: Build (and release on tag)
+      - name: Build (and publish release)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Koopjo {0}', github.ref_name) || '' }}
+          tagName: ${{ github.event_name == 'pull_request' && '' || (startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v__VERSION__') }}
+          releaseName: ${{ github.event_name == 'pull_request' && '' || (startsWith(github.ref, 'refs/tags/') && format('Koopjo {0}', github.ref_name) || 'Koopjo v__VERSION__') }}
+          generateReleaseNotes: true
           releaseDraft: false
           includeUpdaterJson: true
           args: ${{ matrix.args }}
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
