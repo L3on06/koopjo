@@ -14,8 +14,10 @@
   --muted: #86868b;
   --faint: rgba(0, 0, 0, 0.06);
   --hairline: rgba(0, 0, 0, 0.09);
-  --accent: #2f6fed;
-  --accent-soft: rgba(47, 111, 237, 0.12);
+  --accent: #b25b24;
+  --accent-hover: #c2703a;
+  --accent-soft: rgba(178, 91, 36, 0.13);
+  --on-accent: #ffffff;
   --danger: #e5484d;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   --shadow-panel: 0 12px 48px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12);
@@ -32,8 +34,10 @@
   --muted: #98989f;
   --faint: rgba(255, 255, 255, 0.07);
   --hairline: rgba(255, 255, 255, 0.1);
-  --accent: #5b8def;
-  --accent-soft: rgba(91, 141, 239, 0.18);
+  --accent: #e49e64;
+  --accent-hover: #f0b27c;
+  --accent-soft: rgba(228, 158, 100, 0.18);
+  --on-accent: #2a1608;
   --danger: #ff6369;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.04);
   --shadow-pop: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
@@ -96,6 +100,11 @@ body,
   height: 100%;
   background: transparent;
   overflow: hidden;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 body {
@@ -257,12 +266,13 @@ kbd {
 }
 
 .tab:hover {
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .tab.active {
-  background: var(--faint);
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -294,6 +304,10 @@ kbd {
   appearance: none;
 }
 
+.search:focus-within {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
 .search input::-webkit-search-cancel-button {
   -webkit-appearance: searchfield-cancel-button;
   cursor: pointer;
@@ -313,8 +327,8 @@ kbd {
 }
 
 .icon-btn:hover {
-  background: var(--faint);
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ============ list ============ */
@@ -348,7 +362,7 @@ kbd {
 }
 
 .clip:hover {
-  background: var(--card-hover);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
 }
 
 .clip.selected {
@@ -386,12 +400,12 @@ kbd {
 }
 
 .clip-save:hover {
-  background: var(--faint);
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .clip-save.saved {
-  color: #f5a524;
+  color: var(--accent);
 }
 
 .clip-time {
@@ -580,11 +594,11 @@ kbd {
 
 .menu-item:hover:not(:disabled) {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .menu-item:hover:not(:disabled) .menu-kbd {
-  color: rgba(255, 255, 255, 0.75);
+  color: color-mix(in srgb, var(--on-accent) 72%, transparent);
 }
 
 .menu-item:disabled {
@@ -719,7 +733,8 @@ dialog.sheet::backdrop {
 }
 
 .settings-btn:hover:not(:disabled) {
-  background: var(--hairline);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .settings-btn:disabled {
@@ -731,14 +746,19 @@ dialog.sheet::backdrop {
   color: var(--danger);
 }
 
+.settings-btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
 .settings-btn.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .settings-btn.primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.08);
+  background: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .edit-textarea {
@@ -826,13 +846,13 @@ dialog.sheet::backdrop {
   padding: 4px 12px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   font-size: 11px;
 }
 
 .update-download:hover {
-  filter: brightness(1.08);
+  background: var(--accent-hover);
 }
 
 .update-dismiss {
@@ -843,8 +863,8 @@ dialog.sheet::backdrop {
 }
 
 .update-dismiss:hover {
-  background: var(--faint);
-  color: var(--text);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .update-progress {
@@ -912,11 +932,11 @@ dialog.sheet::backdrop {
 
 .btn.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn.primary:hover {
-  filter: brightness(1.08);
+  background: var(--accent-hover);
 }
 
 @keyframes pane-in {
@@ -966,10 +986,19 @@ dialog.sheet::backdrop {
   cursor: pointer;
 }
 
+.setup-actions button:not(:first-child):hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .setup-actions button:first-child {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
+}
+
+.setup-actions button:first-child:hover {
+  background: var(--accent-hover);
 }
 
 /* Sits under the empty-state shortcut rows, which keep advertising
