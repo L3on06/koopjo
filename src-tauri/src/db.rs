@@ -1,5 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -59,7 +60,8 @@ pub fn init(path: &Path) -> rusqlite::Result<Connection> {
            content TEXT NOT NULL,
            kind TEXT NOT NULL DEFAULT 'text',
            created_at INTEGER NOT NULL,
-           saved INTEGER NOT NULL DEFAULT 0
+           saved INTEGER NOT NULL DEFAULT 0,
+           dedupe_key TEXT NOT NULL DEFAULT ''
          );
          CREATE INDEX IF NOT EXISTS idx_clipboard_created ON clipboard(created_at);
          CREATE TABLE IF NOT EXISTS settings(
@@ -67,20 +69,112 @@ pub fn init(path: &Path) -> rusqlite::Result<Connection> {
            value TEXT NOT NULL
          );",
     )?;
-    // Older databases predate the `saved` column; add it in place.
-    let has_saved = conn
+    // Older databases predate `saved` and `dedupe_key`; add them in place.
+    let columns: Vec<String> = conn
         .prepare("PRAGMA table_info(clipboard)")?
         .query_map([], |r| r.get::<_, String>(1))?
         .filter_map(Result::ok)
-        .any(|name| name == "saved");
-    if !has_saved {
+        .collect();
+    if !columns.iter().any(|name| name == "saved") {
         conn.execute(
             "ALTER TABLE clipboard ADD COLUMN saved INTEGER NOT NULL DEFAULT 0",
             [],
         )?;
     }
+    if !columns.iter().any(|name| name == "dedupe_key") {
+        conn.execute(
+            "ALTER TABLE clipboard ADD COLUMN dedupe_key TEXT NOT NULL DEFAULT ''",
+            [],
+        )?;
+    }
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_clipboard_dedupe ON clipboard(kind, dedupe_key)",
+        [],
+    )?;
     import_legacy_items(&conn);
+    backfill_dedupe_keys(&conn)?;
+    for path in dedupe_clipboard(&conn)? {
+        let _ = std::fs::remove_file(path);
+    }
     Ok(conn)
+}
+
+/// A stable key for an image's bytes, so copying the same picture twice does
+/// not add a second history entry.
+pub fn image_dedupe_key(bytes: &[u8]) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in bytes {
+        hash ^= *b as u64;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("i:{hash:016x}")
+}
+
+/// Fill in `dedupe_key` for rows created before the column existed.
+fn backfill_dedupe_keys(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE clipboard SET dedupe_key = content WHERE kind = 'text' AND dedupe_key <> content",
+        [],
+    )?;
+    let images: Vec<(i64, String)> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, content FROM clipboard WHERE kind = 'image' AND dedupe_key = ''",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.flatten().collect()
+    };
+    for (id, path) in images {
+        let key = std::fs::read(&path)
+            .map(|bytes| image_dedupe_key(&bytes))
+            .unwrap_or_else(|_| format!("missing:{path}"));
+        conn.execute(
+            "UPDATE clipboard SET dedupe_key = ?1 WHERE id = ?2",
+            params![key, id],
+        )?;
+    }
+    Ok(())
+}
+
+/// Remove existing duplicate rows, keeping the newest one. If any duplicate was
+/// saved, the kept row stays saved. Returns image files that are no longer used.
+fn dedupe_clipboard(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+    let rows: Vec<(i64, String, String, i64)> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, kind, dedupe_key, saved FROM clipboard ORDER BY id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        rows.flatten().collect()
+    };
+    let mut kept: HashMap<(String, String), i64> = HashMap::new();
+    let mut removed_paths = Vec::new();
+    for (id, kind, key, saved) in rows {
+        let group = (kind, key);
+        if let Some(&keep) = kept.get(&group) {
+            if saved != 0 {
+                conn.execute(
+                    "UPDATE clipboard SET saved = 1 WHERE id = ?1",
+                    params![keep],
+                )?;
+            }
+            if let Some(path) = delete_clip(conn, id)? {
+                removed_paths.push(path);
+            }
+        } else {
+            kept.insert(group, id);
+        }
+    }
+    Ok(removed_paths)
+}
+
+/// The highest saved flag among rows matching a dedupe key, so moving an entry
+/// to the top never loses its saved state.
+fn saved_for(conn: &Connection, kind: &str, key: &str) -> rusqlite::Result<i64> {
+    conn.query_row(
+        "SELECT MAX(saved) FROM clipboard WHERE kind = ?1 AND dedupe_key = ?2",
+        params![kind, key],
+        |r| r.get::<_, Option<i64>>(0),
+    )
+    .map(|v| v.unwrap_or(0))
 }
 
 /// Older builds stored captures as notes in an `items` table. Those captures
@@ -205,23 +299,52 @@ pub fn latest_clip_text(conn: &Connection) -> Option<String> {
     .flatten()
 }
 
+/// Insert a text entry. A repeat copy replaces the existing row instead of
+/// adding a duplicate, moving it to the top and keeping its saved state.
 pub fn insert_clip_text(conn: &Connection, text: &str) -> rusqlite::Result<i64> {
     let t = now_ms();
+    let saved = saved_for(conn, "text", text)?;
     conn.execute(
-        "INSERT INTO clipboard(content, kind, created_at) VALUES(?1, 'text', ?2)",
-        params![text, t],
+        "DELETE FROM clipboard WHERE kind = 'text' AND dedupe_key = ?1",
+        params![text],
+    )?;
+    conn.execute(
+        "INSERT INTO clipboard(content, kind, created_at, saved, dedupe_key)
+         VALUES(?1, 'text', ?2, ?3, ?1)",
+        params![text, t, saved],
     )?;
     Ok(conn.last_insert_rowid())
 }
 
 /// Insert an image entry; `path` is the absolute path of the stored file.
-pub fn insert_clip_image(conn: &Connection, path: &str) -> rusqlite::Result<i64> {
+/// A repeat image replaces the existing row (returning the old file paths so
+/// the caller can delete them), moving it to the top and keeping saved state.
+pub fn insert_clip_image(
+    conn: &Connection,
+    path: &str,
+    dedupe_key: &str,
+) -> rusqlite::Result<(i64, Vec<String>)> {
     let t = now_ms();
+    let saved = saved_for(conn, "image", dedupe_key)?;
+    let ids: Vec<i64> = {
+        let mut stmt = conn.prepare(
+            "SELECT id FROM clipboard WHERE kind = 'image' AND dedupe_key = ?1",
+        )?;
+        let rows = stmt.query_map(params![dedupe_key], |r| r.get::<_, i64>(0))?;
+        rows.flatten().collect()
+    };
+    let mut removed = Vec::new();
+    for id in ids {
+        if let Some(old) = delete_clip(conn, id)? {
+            removed.push(old);
+        }
+    }
     conn.execute(
-        "INSERT INTO clipboard(content, kind, created_at) VALUES(?1, 'image', ?2)",
-        params![path, t],
+        "INSERT INTO clipboard(content, kind, created_at, saved, dedupe_key)
+         VALUES(?1, 'image', ?2, ?3, ?4)",
+        params![path, t, saved, dedupe_key],
     )?;
-    Ok(conn.last_insert_rowid())
+    Ok((conn.last_insert_rowid(), removed))
 }
 
 /// Delete one entry. Returns the path of its image file, if it had one, so the
@@ -248,13 +371,30 @@ pub fn set_clip_saved(conn: &Connection, id: i64, saved: bool) -> rusqlite::Resu
 }
 
 /// Replace the text of a text entry. Returns false if the entry is missing or
-/// is an image (images have no editable text).
+/// is an image (images have no editable text). Editing a copy to match another
+/// existing copy merges them instead of creating a duplicate.
 pub fn update_clip_text(conn: &Connection, id: i64, content: &str) -> rusqlite::Result<bool> {
-    let rows = conn.execute(
-        "UPDATE clipboard SET content = ?1 WHERE id = ?2 AND kind = 'text'",
+    let current_saved: Option<i64> = conn
+        .query_row(
+            "SELECT saved FROM clipboard WHERE id = ?1 AND kind = 'text'",
+            params![id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(current_saved) = current_saved else {
+        return Ok(false);
+    };
+    let saved = current_saved.max(saved_for(conn, "text", content)?);
+    conn.execute(
+        "DELETE FROM clipboard WHERE kind = 'text' AND dedupe_key = ?1 AND id <> ?2",
         params![content, id],
     )?;
-    Ok(rows > 0)
+    conn.execute(
+        "UPDATE clipboard SET content = ?1, dedupe_key = ?1, saved = ?3
+         WHERE id = ?2 AND kind = 'text'",
+        params![content, id, saved],
+    )?;
+    Ok(true)
 }
 
 /// Delete several entries. Returns the paths of the image files that were removed.

@@ -286,9 +286,17 @@ fn store(app: &AppHandle, clip: source::Clip) {
             let Some(path) = write_image(app, &bytes) else {
                 return;
             };
-            if db::insert_clip_image(&conn, &path.to_string_lossy()).is_err() {
-                let _ = std::fs::remove_file(&path);
-                return;
+            let key = db::image_dedupe_key(&bytes);
+            match db::insert_clip_image(&conn, &path.to_string_lossy(), &key) {
+                Ok((_, replaced)) => {
+                    for old in replaced {
+                        let _ = std::fs::remove_file(old);
+                    }
+                }
+                Err(_) => {
+                    let _ = std::fs::remove_file(&path);
+                    return;
+                }
             }
         }
     }
