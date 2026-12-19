@@ -6,7 +6,7 @@ Copy anything — a snippet of code, a link, an address, a screenshot — and Ko
 remembers it. When you need it again, one shortcut brings the whole history up,
 you click the entry, and it's back on your clipboard.
 
-![Release](https://img.shields.io/github/v/release/TouchMyBar/koopjo)
+![Release](https://img.shields.io/github/v/release/L3on06/koopjo)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
 ## What problem it solves
@@ -21,7 +21,7 @@ them, in order, searchable, until you delete them. That's the whole product.
 
 ## Install on macOS
 
-1. **Download** the `.dmg` from [Releases](https://github.com/TouchMyBar/koopjo/releases/latest).
+1. **Download** the `.dmg` from [Releases](https://github.com/L3on06/koopjo/releases/latest).
 2. **Open** the `.dmg` and drag **Koopjo** into **Applications**.
 3. **Eject** the disk image (drag it to the trash).
 4. **Open Koopjo** from Applications. The first time, right-click the icon →
@@ -66,6 +66,9 @@ Releases page. Everything else works the same.
 - **Start typing** → searches the history as you type.
 - **Image entries** (screenshots, copied pictures) show as thumbnails; click one
   to put the image back on your clipboard, ready to paste.
+- **Updates** — Koopjo checks once a day and offers new versions in a banner;
+  click **Install** to download, install and relaunch itself, then see a short
+  "What's new" note. You can also check manually under Settings → Updates.
 
 | Key | What it does |
 | --- | --- |

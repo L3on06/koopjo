@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { Update } from "@tauri-apps/plugin-updater";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, useAppState, useMacSetup } from "../store";
 import type { ClipEntry } from "../types";
@@ -8,7 +9,13 @@ import ContextMenu, { MenuEntry } from "./ContextMenu";
 import EditClipSheet from "./EditClipSheet";
 import MacSetupSheet from "./MacSetupSheet";
 import SettingsSheet from "./SettingsSheet";
-import { runUpdateCheck } from "../update";
+import WhatsNewSheet from "./WhatsNewSheet";
+import {
+  checkForUpdate,
+  installUpdate,
+  runUpdateCheck,
+  type InstallProgress,
+} from "../update";
 import { loadSoundPrefs, play } from "../sounds";
 
 const IS_MAC = navigator.userAgent.includes("Mac");
@@ -29,12 +36,21 @@ export default function Panel() {
   const [toast, setToast] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showMacSetup, setShowMacSetup] = useState(false);
-  const [update, setUpdate] = useState<{ tag: string; url: string } | null>(null);
+  const [update, setUpdate] = useState<Update | null>(null);
+  const [installing, setInstalling] = useState<InstallProgress | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [checkResult, setCheckResult] = useState<"up-to-date" | "error" | null>(null);
+  const [whatsNew, setWhatsNew] = useState<{
+    version: string;
+    previous: string;
+    notes: string;
+  } | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<number>();
   const updateCheckedRef = useRef(false);
+  const updateSeenRef = useRef(false);
   const setupPromptedRef = useRef(false);
 
   const flashToast = useCallback((msg: string) => {
@@ -73,6 +89,65 @@ export default function Panel() {
     if (!state || updateCheckedRef.current) return;
     updateCheckedRef.current = true;
     runUpdateCheck(state, setUpdate);
+  }, [state]);
+
+  // Show a one-time "updated" notice after Koopjo starts on a new version. An
+  // empty last-seen value means the first run with this feature, which still
+  // announces the running version once.
+  useEffect(() => {
+    if (!state || updateSeenRef.current) return;
+    updateSeenRef.current = true;
+    const seen = state.lastSeenVersion;
+    if (seen !== state.appVersion) {
+      const notes =
+        state.pendingUpdateVersion === state.appVersion ? state.pendingUpdateNotes : "";
+      setWhatsNew({
+        version: state.appVersion,
+        previous: seen || "an earlier version",
+        notes,
+      });
+    }
+  }, [state]);
+
+  const installNow = useCallback(() => {
+    if (!update || installing) return;
+    installUpdate(update, setInstalling).catch((e) => {
+      console.error("Update failed", e);
+      setInstalling(null);
+      flashToast("Update failed — please try again");
+    });
+  }, [update, installing, flashToast]);
+
+  const dismissUpdate = useCallback(() => {
+    if (update) void update.close().catch(() => {});
+    setUpdate(null);
+    setInstalling(null);
+    setCheckResult(null);
+  }, [update]);
+
+  const checkUpdateNow = useCallback(async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    setCheckResult(null);
+    try {
+      const next = await checkForUpdate();
+      if (next) {
+        if (update && update !== next) void update.close().catch(() => {});
+        setUpdate(next);
+      } else {
+        setCheckResult("up-to-date");
+      }
+    } catch (e) {
+      console.warn("Update check failed", e);
+      setCheckResult("error");
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, [checkingUpdate, update]);
+
+  const dismissWhatsNew = useCallback(() => {
+    if (state) api.ackUpdateSeen(state.appVersion).catch(() => {});
+    setWhatsNew(null);
   }, [state]);
 
   // Surface the macOS guide by itself the first time we notice double-shift is
@@ -576,19 +651,31 @@ export default function Panel() {
 
       {update && (
         <div className="update-banner">
-          <span className="update-text">Koopjo {update.tag} is available</span>
-          <button
-            className="update-download"
-            onClick={() => {
-              api.openUrl(update.url);
-              setUpdate(null);
-            }}
-          >
-            Download
-          </button>
-          <button className="update-dismiss" title="Dismiss" onClick={() => setUpdate(null)}>
-            ✕
-          </button>
+          <span className="update-text">
+            {installing
+              ? installing.phase === "installing"
+                ? "Installing update…"
+                : installing.percent != null
+                  ? `Downloading update… ${installing.percent}%`
+                  : "Downloading update…"
+              : `Koopjo ${update.version} is available`}
+          </span>
+          {installing ? (
+            <progress
+              className="update-progress"
+              max={100}
+              value={installing.phase === "installing" ? 100 : (installing.percent ?? 0)}
+            />
+          ) : (
+            <button className="update-download" onClick={installNow}>
+              Install
+            </button>
+          )}
+          {!installing && (
+            <button className="update-dismiss" title="Dismiss" onClick={dismissUpdate}>
+              ✕
+            </button>
+          )}
         </div>
       )}
 
@@ -608,7 +695,25 @@ export default function Panel() {
           onClose={() => setItemMenu(null)}
         />
       )}
-      {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
+      {showSettings && (
+        <SettingsSheet
+          onClose={() => setShowSettings(false)}
+          update={update}
+          installing={installing}
+          checkingUpdate={checkingUpdate}
+          checkResult={checkResult}
+          onCheckUpdate={checkUpdateNow}
+          onInstallUpdate={installNow}
+        />
+      )}
+      {whatsNew && (
+        <WhatsNewSheet
+          version={whatsNew.version}
+          previous={whatsNew.previous}
+          notes={whatsNew.notes}
+          onClose={dismissWhatsNew}
+        />
+      )}
       {showMacSetup && macSetup && (
         <MacSetupSheet setup={macSetup} onClose={() => setShowMacSetup(false)} />
       )}

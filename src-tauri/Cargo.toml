@@ -1,6 +1,6 @@
 [package]
 name = "koopjo"
-version = "0.3.75"
+version = "0.3.76"
 description = "Koopjo — a FOSS clipboard history for macOS, Windows & Linux"
 authors = ["Koopjo contributors"]
 license = "Apache-2.0"
@@ -15,6 +15,8 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 # Parsing Obsidian's obsidian.json to auto-detect the current vault; already in
 # the dependency tree via tauri, so it adds no build.

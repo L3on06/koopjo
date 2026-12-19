@@ -346,6 +346,28 @@ pub fn set_update_last_check(db: State<db::Db>, date: String) -> CmdResult<()> {
     db::set_setting(&conn, "update_last_check", date.trim()).map_err(err)
 }
 
+/// Remember the release notes of an update that is about to be installed, so
+/// the new build can show a "What's new" sheet on first launch.
+#[tauri::command]
+pub fn set_pending_update(db: State<db::Db>, version: String, notes: String) -> CmdResult<()> {
+    let conn = db.0.lock().map_err(err)?;
+    db::set_setting(&conn, "pending_update_version", version.trim()).map_err(err)?;
+    db::set_setting(&conn, "pending_update_notes", &notes).map_err(err)
+}
+
+/// Mark the running version as seen and clear the pending-update notes.
+#[tauri::command]
+pub fn ack_update_seen(app: AppHandle, db: State<db::Db>, version: String) -> CmdResult<()> {
+    {
+        let conn = db.0.lock().map_err(err)?;
+        db::set_setting(&conn, "last_seen_version", version.trim()).map_err(err)?;
+        db::set_setting(&conn, "pending_update_version", "").map_err(err)?;
+        db::set_setting(&conn, "pending_update_notes", "").map_err(err)?;
+    }
+    refresh(&app);
+    Ok(())
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SoundPref {

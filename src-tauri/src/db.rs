@@ -36,6 +36,12 @@ pub struct AppState {
     pub clipboard_max: i64,
     /// Auto-delete age for unsaved entries: "never", "day", "week" or "month".
     pub clipboard_retention: String,
+    /// The last app version the user has seen — used to show an "updated" notice.
+    pub last_seen_version: String,
+    /// Version and release notes saved by the in-app updater before relaunching,
+    /// so the "What's new" sheet can show them after the update.
+    pub pending_update_version: String,
+    pub pending_update_notes: String,
 }
 
 /// Default number of entries the history keeps.
@@ -474,5 +480,8 @@ pub fn get_state(conn: &Connection) -> rusqlite::Result<AppState> {
         clipboard_watch_enabled: clipboard_watch_enabled(conn),
         clipboard_max: clipboard_max(conn),
         clipboard_retention: clipboard_retention(conn),
+        last_seen_version: get_setting(conn, "last_seen_version").unwrap_or_default(),
+        pending_update_version: get_setting(conn, "pending_update_version").unwrap_or_default(),
+        pending_update_notes: get_setting(conn, "pending_update_notes").unwrap_or_default(),
     })
 }

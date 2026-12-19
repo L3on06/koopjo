@@ -1,12 +1,12 @@
 {
   "name": "koopjo",
   "private": true,
-  "version": "0.3.75",
+  "version": "0.3.76",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/TouchMyBar/koopjo.git"
+    "url": "https://github.com/L3on06/koopjo.git"
   },
   "scripts": {
     "dev": "vite",
@@ -15,8 +15,10 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.4.0",
-    "@tauri-apps/plugin-dialog": "^2.7.2",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

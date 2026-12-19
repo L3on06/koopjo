@@ -32,6 +32,9 @@ export const api = {
   setUpdateCheckEnabled: (enabled: boolean) =>
     invoke("set_update_check_enabled", { enabled }),
   setUpdateLastCheck: (date: string) => invoke("set_update_last_check", { date }),
+  setPendingUpdate: (version: string, notes: string) =>
+    invoke("set_pending_update", { version, notes }),
+  ackUpdateSeen: (version: string) => invoke("ack_update_seen", { version }),
   imageData: (path: string) => invoke<string>("image_data", { path }),
   getSoundPrefs: () => invoke<SoundPrefs>("get_sound_prefs"),
   setSoundPref: (event: string, choice: string, custom?: string) =>

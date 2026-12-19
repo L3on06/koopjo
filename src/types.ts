@@ -19,11 +19,6 @@ export interface SoundPrefs {
   volume: number;
 }
 
-export interface UpdateInfo {
-  tag: string;
-  url: string;
-}
-
 export interface AppState {
   /** The clipboard history, newest first. */
   clipboard: ClipEntry[];
@@ -37,6 +32,11 @@ export interface AppState {
   clipboardMax: number;
   /** Auto-delete age for unsaved entries: "never", "day", "week" or "month". */
   clipboardRetention: string;
+  /** The last app version the user has seen, for the "updated" notice. */
+  lastSeenVersion: string;
+  /** Release notes captured by the in-app updater before relaunch. */
+  pendingUpdateVersion: string;
+  pendingUpdateNotes: string;
 }
 
 export interface MacSetup {

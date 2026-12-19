@@ -28,6 +28,8 @@ fn main() {
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .menu(|handle| appmenu::build(handle))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" | "how-it-works" => {
@@ -61,6 +63,8 @@ fn main() {
             commands::open_url,
             commands::set_update_check_enabled,
             commands::set_update_last_check,
+            commands::set_pending_update,
+            commands::ack_update_seen,
             commands::get_sound_prefs,
             commands::set_sound_pref,
             commands::mac_setup_state,

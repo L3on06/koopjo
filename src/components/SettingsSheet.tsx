@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import type { Update } from "@tauri-apps/plugin-updater";
 import { api } from "../store";
 import { BUILTIN_CHOICES, preview, reloadSoundPrefs, resolveUrl } from "../sounds";
+import type { InstallProgress } from "../update";
 import type { AppState, MacSetup, SoundPrefs } from "../types";
 import MacSetupSheet from "./MacSetupSheet";
 import Sheet from "./Sheet";
@@ -10,7 +12,25 @@ const MIN_ENTRIES = 50;
 const MAX_ENTRIES = 2000;
 const STEP = 50;
 
-export default function SettingsSheet({ onClose }: { onClose: () => void }) {
+interface SettingsSheetProps {
+  onClose: () => void;
+  update: Update | null;
+  installing: InstallProgress | null;
+  checkingUpdate: boolean;
+  checkResult: "up-to-date" | "error" | null;
+  onCheckUpdate: () => void;
+  onInstallUpdate: () => void;
+}
+
+export default function SettingsSheet({
+  onClose,
+  update,
+  installing,
+  checkingUpdate,
+  checkResult,
+  onCheckUpdate,
+  onInstallUpdate,
+}: SettingsSheetProps) {
   const [prefs, setPrefs] = useState<SoundPrefs | null>(null);
   const [state, setState] = useState<AppState | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -242,6 +262,53 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
             />
           </span>
         </div>
+        <div className="settings-div" />
+        <div className="settings-row">
+          <span className="settings-label">Check now</span>
+          <span className="settings-value">
+            <span className="settings-update-status">
+              {checkingUpdate
+                ? "Checking…"
+                : update
+                  ? `v${update.version} available`
+                  : checkResult === "up-to-date"
+                    ? "Up to date"
+                    : checkResult === "error"
+                      ? "Couldn't check"
+                      : ""}
+            </span>
+            <button
+              className="settings-btn"
+              disabled={checkingUpdate || !!installing}
+              onClick={() => onCheckUpdate()}
+            >
+              Check now
+            </button>
+          </span>
+        </div>
+        {update && (
+          <>
+            <div className="settings-div" />
+            <div className="settings-row">
+              <span className="settings-label">Install update</span>
+              <span className="settings-value">
+                {installing ? (
+                  <span className="settings-update-status">
+                    {installing.phase === "installing"
+                      ? "Installing…"
+                      : installing.percent != null
+                        ? `${installing.percent}%`
+                        : "Downloading…"}
+                  </span>
+                ) : (
+                  <button className="settings-btn primary" onClick={onInstallUpdate}>
+                    Install v{update.version}
+                  </button>
+                )}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Keyboard */}
